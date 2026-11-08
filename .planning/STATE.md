@@ -61,7 +61,7 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-- **Schema timestamps (before Phase 1 planning).** Add `created_at` and `modified_at` to every table — the first schema revision has neither. To be implemented by the agent through the CristalDBA Postgres MCP tool, not hand-written SQL in a throwaway session, so the change is reviewable and repeatable. Laravel's `Model::$timestamps` expects the column names to match exactly; `modified_at` is the agreed name over Laravel's default `updated_at`, so the models must override `UPDATED_AT` (or the columns get aliased) rather than the schema bending to the framework default.
+- **Schema timestamps (before Phase 1 planning).** Add `created_at` and `updated_at` (`timestamptz`) to every table — confirmed absent from all 20 tables of the first schema revision. These are Laravel's default column names, so no model override is needed. To be implemented by the agent through the CristalDBA Postgres MCP tool, not hand-written SQL in a throwaway session, so the change is reviewable and repeatable.
 - **Confirm the database tooling name.** The owner refers to the Postgres MCP server as **CristalDBA**; in this session it is reachable as the `postgres` MCP server pointing at the `alinova` database. Earlier references to ``plur`` for database work were a mistake — PLUR is the persistent-memory tool, CristalDBA is the database tool.
 
 ### Blockers/Concerns
