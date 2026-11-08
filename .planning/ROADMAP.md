@@ -28,6 +28,7 @@ Specification phases (Fase 1–6) sequence delivery; execution phases below are 
 ### Phase 1: Identity & Tenancy
 **Goal**: A consultancy can be registered, its team invited, and every user authenticated with the right second factor.
 **Mode:** mvp
+**UI hint**: yes
 **Depends on**: Nothing (first phase)
 **Requirements**: RF-001, RF-004, RF-005, RNF-002, RNF-031, RNF-032
 **Success Criteria** (what must be TRUE):
