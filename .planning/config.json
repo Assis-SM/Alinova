@@ -90,5 +90,6 @@
   },
   "resolve_model_ids": "omit",
   "mode": "interactive",
-  "granularity": "standard"
+  "granularity": "standard",
+  "runtime": "pi"
 }

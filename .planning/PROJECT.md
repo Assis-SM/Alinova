@@ -23,15 +23,14 @@ Alinova is a multi-tenant, white-label SaaS platform for food-safety consultanci
 
 ### Active
 
-Delivery phases mirror the specification's own phases (Fase 0 already resolved — see Key Decisions). Requirement IDs (`RF-###`, `RNF-###`) are stable and traceable to the specification; plans and audits reference them.
+Requirements are grouped by the specification's own delivery phases (Fase 0 already resolved — see Key Decisions). Requirement IDs (`RF-###`, `RNF-###`) are the specification's IDs, kept verbatim so plans, audits and the backlog all point at the same keys. The roadmap may split a specification phase into several execution phases; it never moves a requirement between specification phases without recording it.
 
-- [ ] **P1 — Platform Foundation**: multi-tenant identity and tenancy, isolation and authorization gate, plans/subscriptions/module gating, basic white-label, private file infrastructure, append-only audit trail, transactional outbox, observability, CI/CD and environments. (RF-001…RF-009, RF-012, RF-036, RF-043; RNF-001…RNF-008, RNF-019, RNF-022…RNF-024, RNF-033…RNF-035)
-- [ ] **P2 — Consulting Operations**: client portfolio, visit scheduling, versioned checklist templates, visit execution, report generation, corrective actions, document requirements/upload/approval, expiry control, notifications, establishment portal, resilient field draft. (RF-014…RF-022, RF-035, RF-037, RF-045)
-- [ ] **P3 — Commercial Billing, Privacy & Upload Security**: payment gateway with idempotent webhooks, invoices, delinquency suspension, malware scanning with quarantine, LGPD anonymization/deletion, tenant export and portability, API auth for integrations. (RF-010, RF-011, RF-041, RF-042, RF-046, RF-047, RF-048)
-- [ ] **P4 — Nutrition & Formulation**: ingredient library, nutritional sources, versioned formulations, reproducible nutrition calculation, technical sheets and labeling, rounding/front-of-package rules, regulatory library with curation, validity alerts and provenance/licensing. (RF-023…RF-026, RF-044, RF-049…RF-052)
-- [ ] **P5 — Inventory & Production**: products and warehouses, lots and expiry, stock movements, purchase orders and receipts, production orders, real consumption, yield and losses, lot-to-lot traceability. (RF-027…RF-031)
-- [ ] **P6 — Commercial & Financial Management**: sales, payables, receivables, payments and receipts, cash and bank, managerial categories, cash-flow reports. (RF-032…RF-034)
-- [ ] **P7 — Evolution & Automation**: AI-assisted document extraction, checklist suggestions, semantic search over the regulatory library — always as suggestions, with human review and no bypass of authorization. (RF-038…RF-040)
+- [ ] **Fase 1 — Platform Foundation**: multi-tenant identity and tenancy, isolation and authorization, plans/subscriptions/module gating, basic white-label, append-only audit trail, transactional outbox. (RF-001…RF-009, RF-012, RF-036, RF-043)
+- [ ] **Fase 2 — Consulting Operations & Commercial**: client portfolio, visits, versioned checklists, reports, corrective actions, documents and expiry, notifications, module billing and delinquency, payment gateway, malware scanning, LGPD/anonymization and tenant export, resilient field draft, custom domains. (RF-010, RF-011, RF-013…RF-022, RF-035, RF-037, RF-041, RF-042, RF-045…RF-047)
+- [ ] **Fase 3 — Nutrition & Regulatory**: ingredient library, versioned formulations, reproducible nutrition calculation, technical sheets and labeling, rounding/front-of-package rules, regulatory library with curation, validity alerts, provenance/licensing. (RF-023…RF-026, RF-044, RF-049…RF-052)
+- [ ] **Fase 4 — Inventory & Production**: products and warehouses, lots and expiry, stock movements, purchases and suppliers, production orders, real consumption, yield and losses, lot-to-lot traceability, API auth for integrations. (RF-027…RF-031, RF-048)
+- [ ] **Fase 5 — Commercial & Financial**: sales, payables, receivables, cash and bank, managerial categories, cash-flow reporting. (RF-032…RF-034)
+- [ ] **Fase 6 — Evolution & Automation**: AI-assisted document extraction, checklist suggestions, semantic search over the regulatory library — always as suggestions, with human review and no bypass of authorization. (RF-038…RF-040)
 - [ ] **Cross-cutting (all phases)**: LGPD/retention controls, structured logs and metrics with `tenant_id`/`correlation_id`, mandatory state handling in UI, pt-BR i18n scaffolding, OpenAPI documentation, versioned migrations and tested rollback. (RNF-009…RNF-038)
 
 ### Out of Scope
