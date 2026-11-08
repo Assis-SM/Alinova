@@ -210,6 +210,95 @@ Filled by roadmap creation: each requirement maps to exactly one execution phase
 
 | Requirement | Specification phase | Execution phase | Verified by |
 |-------------|--------------------|-----------------|-------------|
-| _(populated by `/gsd-plan-phase` and verification)_ | | | |
+| RF-001 | Fase 1 | Phase 1 | phase verification |
+| RF-002 | Fase 1 | Phase 2 | phase verification |
+| RF-003 | Fase 1 | Phase 2 | phase verification |
+| RF-004 | Fase 1 | Phase 1 | phase verification |
+| RF-005 | Fase 1 | Phase 1 | phase verification |
+| RF-006 | Fase 1 | Phase 2 | phase verification |
+| RF-007 | Fase 1 | Phase 2 | phase verification |
+| RF-008 | Fase 1 | Phase 3 | phase verification |
+| RF-009 | Fase 1 | Phase 3 | phase verification |
+| RF-010 | Fase 2 | Phase 3 | phase verification |
+| RF-011 | Fase 2 | Phase 3 | phase verification |
+| RF-012 | Fase 1 | Phase 4 | phase verification |
+| RF-013 | Fase 2 | Phase 4 | phase verification |
+| RF-014 | Fase 2 | Phase 5 | phase verification |
+| RF-015 | Fase 2 | Phase 5 | phase verification |
+| RF-016 | Fase 2 | Phase 5 | phase verification |
+| RF-017 | Fase 2 | Phase 5 | phase verification |
+| RF-018 | Fase 2 | Phase 5 | phase verification |
+| RF-019 | Fase 2 | Phase 6 | phase verification |
+| RF-020 | Fase 2 | Phase 6 | phase verification |
+| RF-021 | Fase 2 | Phase 6 | phase verification |
+| RF-022 | Fase 2 | Phase 6 | phase verification |
+| RF-023 | Fase 3 | Phase 8 | phase verification |
+| RF-024 | Fase 3 | Phase 8 | phase verification |
+| RF-025 | Fase 3 | Phase 8 | phase verification |
+| RF-026 | Fase 3 | Phase 8 | phase verification |
+| RF-027 | Fase 4 | Phase 9 | phase verification |
+| RF-028 | Fase 4 | Phase 9 | phase verification |
+| RF-029 | Fase 4 | Phase 9 | phase verification |
+| RF-030 | Fase 4 | Phase 9 | phase verification |
+| RF-031 | Fase 5 | Phase 9 | phase verification |
+| RF-032 | Fase 5 | Phase 9 | phase verification |
+| RF-033 | Fase 5 | Phase 9 | phase verification |
+| RF-034 | Fase 5 | Phase 9 | phase verification |
+| RF-035 | Fase 2 | Phase 6 | phase verification |
+| RF-036 | Fase 1 | Phase 4 | phase verification |
+| RF-037 | Fase 2 | Phase 5 | phase verification |
+| RF-038 | Fase 6 | Phase 10 | phase verification |
+| RF-039 | Fase 6 | Phase 10 | phase verification |
+| RF-040 | Fase 6 | Phase 10 | phase verification |
+| RF-041 | Fase 2 | Phase 7 | phase verification |
+| RF-042 | Fase 2 | Phase 7 | phase verification |
+| RF-043 | Fase 1 | Phase 4 | phase verification |
+| RF-044 | Fase 3 | Phase 8 | phase verification |
+| RF-045 | Fase 2 | Phase 5 | phase verification |
+| RF-046 | Fase 2 | Phase 7 | phase verification |
+| RF-047 | Fase 2 | Phase 7 | phase verification |
+| RF-048 | Fase 4 | Phase 7 | phase verification |
+| RF-049 | Fase 3 | Phase 8 | phase verification |
+| RF-050 | Fase 3 | Phase 8 | phase verification |
+| RF-051 | Fase 3 | Phase 8 | phase verification |
+| RF-052 | Fase 3 | Phase 8 | phase verification |
+| RNF-001 | cross-cutting | Phase 2 | phase verification |
+| RNF-002 | cross-cutting | Phase 1 | phase verification |
+| RNF-003 | cross-cutting | Phase 2 | phase verification |
+| RNF-004 | cross-cutting | Phase 4 | phase verification |
+| RNF-005 | cross-cutting | Phase 4 | phase verification |
+| RNF-006 | cross-cutting | Phase 4 | phase verification |
+| RNF-007 | cross-cutting | Phase 2 | phase verification |
+| RNF-008 | cross-cutting | Phase 4 | phase verification |
+| RNF-009 | cross-cutting | Phase 3 | phase verification |
+| RNF-010 | cross-cutting | Phase 5 | phase verification |
+| RNF-011 | cross-cutting | Phase 5 | phase verification |
+| RNF-012 | cross-cutting | Phase 9 | phase verification |
+| RNF-013 | cross-cutting | Phase 4 | phase verification |
+| RNF-014 | cross-cutting | Phase 4 | phase verification |
+| RNF-015 | cross-cutting | Phase 4 | phase verification |
+| RNF-016 | cross-cutting | Phase 4 | phase verification |
+| RNF-017 | cross-cutting | Phase 4 | phase verification |
+| RNF-018 | cross-cutting | Phase 2 | phase verification |
+| RNF-019 | cross-cutting | Phase 4 | phase verification |
+| RNF-020 | cross-cutting | Phase 4 | phase verification |
+| RNF-021 | cross-cutting | Phase 4 | phase verification |
+| RNF-022 | cross-cutting | Phase 4 | phase verification |
+| RNF-023 | cross-cutting | Phase 4 | phase verification |
+| RNF-024 | cross-cutting | Phase 4 | phase verification |
+| RNF-025 | cross-cutting | Phase 4 | phase verification |
+| RNF-026 | cross-cutting | Phase 4 | phase verification |
+| RNF-027 | cross-cutting | Phase 4 | phase verification |
+| RNF-028 | cross-cutting | Phase 7 | phase verification |
+| RNF-029 | cross-cutting | Phase 7 | phase verification |
+| RNF-030 | cross-cutting | Phase 8 | phase verification |
+| RNF-031 | cross-cutting | Phase 1 | phase verification |
+| RNF-032 | cross-cutting | Phase 1 | phase verification |
+| RNF-033 | cross-cutting | Phase 4 | phase verification |
+| RNF-034 | cross-cutting | Phase 4 | phase verification |
+| RNF-035 | cross-cutting | Phase 4 | phase verification |
+| RNF-036 | cross-cutting | Phase 5 | phase verification |
+| RNF-037 | cross-cutting | Phase 4 | phase verification |
+| RNF-038 | cross-cutting | Phase 4 | phase verification |
 
 **Acceptance basis**: a requirement is not complete because a screen exists. It is complete when its acceptance criteria pass, including validation, authorization, integrity and the tests named by the specification (TESTING §3 authorization and isolation is mandatory for RF-003, RF-007, RNF-001, RNF-003).
