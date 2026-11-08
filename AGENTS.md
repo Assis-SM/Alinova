@@ -272,3 +272,21 @@ Use these entry points:
 
 Do not make direct repo edits outside a GSD workflow unless the user explicitly asks to bypass it.
 <!-- GSD:workflow-end -->
+
+## Commit Attribution
+
+Commits authored by the agent carry `(AI Assisted)` in the author name so the owner can filter them when auditing:
+
+```bash
+git log --author="AI Assisted"
+```
+
+Mechanism: pass the identity per command, never by mutating repository or global git config —
+
+```bash
+GIT_AUTHOR_NAME="Assis-S-M (AI Assisted)" GIT_AUTHOR_EMAIL="assis.sm51@gmail.com" \
+GIT_COMMITTER_NAME="Assis-S-M (AI Assisted)" GIT_COMMITTER_EMAIL="assis.sm51@gmail.com" \
+  git commit ...
+```
+
+Before committing, read the current identity with `git config user.name` / `git config user.email`. The owner may have set it back to their own name; that value must be left exactly as found, and the commit must still be authored as `(AI Assisted)` via the environment variables above. Commits made before this rule keep their original authorship — do not rewrite history to retag them.
