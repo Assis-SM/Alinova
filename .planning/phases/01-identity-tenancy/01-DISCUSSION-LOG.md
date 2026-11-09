@@ -106,7 +106,7 @@
 | Self-registration behind a one-time token | Public path with a bootstrap token | |
 
 **User's choice:** Console command, created manually.
-**Notes:** Storage location left to Claude's discretion → `platform_admins` table added in Phase 1 (recorded in CONTEXT.md `<decisions>` under Claude's Discretion).
+**Notes:** Initially left to Claude's discretion, then reopened by the owner after discussion: platform authority is stored in a `platform_admins` table — the third level of the `memberships` (user↔tenant) / `company_assignments` (user↔tenant↔company) family — not a boolean on `users`. The rejected alternative was proven self-grantable: `alinova` holds `UPDATE` on `users` and `users_update` lets a user update their own row, so a boolean column there could be flipped without any privilege.
 
 ---
 
@@ -124,7 +124,7 @@
 
 ## Claude's Discretion
 
-- Storage location of platform-admin identity → new `platform_admins` table in Phase 1 (RLS-forced, no membership row).
+- Storage location of platform-admin identity → **resolved by the owner** after discussion: `platform_admins` table, third level of the `memberships` / `company_assignments` family (CONTEXT.md D-26…D-32).
 - Sequence/index naming and the exact JSONB key layout of the audit detail sections.
 - Session rotation mechanics (regenerate vs new row + revoke old).
 

@@ -10,6 +10,8 @@ A consultancy can be registered by the platform, its team invited, and every use
 
 Delivers: RF-001 (platform admin registers/edits/suspends/reactivates consultancies, audited), RF-004 (login, logout, password recovery, session expiry and invalidation), RF-005 (invite users, manage memberships and roles), RNF-002 (MFA mandatory for platform and consultancy admins), RNF-031/RNF-032 (pt-BR surface, externalized strings, BR formats).
 
+It also delivers the **platform console at `/admin`, which is its own authentication environment** — separate session record, separate cookie, separate MFA step-up (D-31/D-32). Entering it must feel like entering a different product, not a privileged tab of the tenant app.
+
 Does **not** deliver: establishment CRUD and consultant↔establishment assignment (Phase 2, RF-002/RF-006), the authorization decision engine and the 12 isolation scenarios (Phase 2, RF-003/RF-007, milestone M1), plans/subscriptions/module gating (Phase 3), the hash-chained audit trail, files, outbox and platform ops (Phase 4).
 
 </domain>
@@ -53,33 +55,38 @@ Does **not** deliver: establishment CRUD and consultant↔establishment assignme
 - **D-25:** Custom-domain resolution is **not** part of Phase 1 (ADR-014, Phase 4); `/admin` is never reachable through a tenant domain.
 
 ### Platform administration
-- **D-26:** The **first platform admin is created by an artisan console command** — there is no self-registration path and no seeded password in the repository.
-- **D-27:** Subsequent platform admins are created by an existing platform admin, and every grant of that power is audited.
-- **D-28:** Platform-admin identity is **not** a tenant membership: platform admins hold no `memberships` row, so no tenant-scoped query can return them. *(Storage location — see Claude's Discretion below.)*
+- **D-26:** Platform authority lives in its own table, **`platform_admins`** — the third level of the same table family: `memberships` is **user ↔ tenant**, `company_assignments` is **user ↔ tenant ↔ company**, `platform_admins` is **user ↔ platform**. One row per platform admin: `user_id` (PK, FK → `users`), `granted_by`, `granted_at`, `revoked_at`. Revocation is `revoked_at`, never a physical delete. **Reversibility:** costly — the table is the sole authority source for `/admin`.
+- **D-27:** `alinova` gets **SELECT only** on `platform_admins`; every INSERT/UPDATE runs as `alinova_platform` behind the artisan command. This is precisely why the flag is **not** a boolean column on `users`: `alinova` holds `UPDATE` on `users` and the `users_update` policy is `(id = app.current_user_id()) OR EXISTS (membership for current tenant)`, so a boolean there would be **self-grantable** by any signed-in user — and RLS is row-level, so no policy can forbid a single column. **Reversibility:** costly — moving the authority back onto `users` would reopen that escalation path.
+- **D-28:** The **first** platform admin is created by an **artisan console command** — no self-registration path, no seeded password in the repository, no migration-seeded account.
+- **D-29:** Later platform admins are granted by an existing platform admin; grant and revocation are recorded on the row (`granted_by`, `revoked_at`) **and** journaled.
+- **D-30:** A person may be a platform admin **and** hold memberships. The two levels are independent, and neither is inferred from the other: "is a platform admin" is never derived from "has no membership".
+- **D-31:** `/admin` is a **separate authentication environment**, not a route group inside the tenant app: it carries its own session record (`auth_sessions.scope = 'platform'`), its own path-scoped cookie, and it neither reads nor trusts the tenant cookie. Entering `/admin` drops the cookies that came before and nothing non-admin is carried in; leaving revokes the platform session and drops that cookie. A borrowed, stale or replayed tenant cookie is therefore worthless there. **Reversibility:** costly — the cookie scoping and the `scope` column are what make the separation real rather than cosmetic.
+- **D-32:** Entering `/admin` requires a **fresh MFA step-up challenge**; the tenant session's prior `mfa_satisfied` is never accepted as evidence.
+- **D-33:** Platform admins reaching tenant data do so only through the justified, scoped, audited exceptional-access path (RF-007) — never as a side effect of holding a platform row.
 
 ### Auditing (Phase 1 scope)
-- **D-29:** Phase 1 writes to the **existing `audits` tables** as a request journal (`tenant_id`, `company_id`, `user_id`, `page`, `action`, `request`/`response` JSONB, `error`), extended per route with conditional JSONB detail sections rather than a new stopgap table. **Reversibility:** costly — rows accumulate, and Phase 4 must migrate or co-exist with them.
-- **D-30:** The hash-chained, tamper-evident trail (RF-036 / ADR-012) remains **Phase 4** work; Phase 1 must not pretend the journal is that trail.
-- **D-31:** Tenant suspension/reactivation, invitation sent/accepted/revoked, membership deactivation, role and RT changes, MFA enrolment/reset, session termination and every platform-admin action are **all** journaled with a `correlation_id` — silence is a defect, not an omission.
+- **D-34:** Phase 1 writes to the **existing `audits` tables** as a request journal (`tenant_id`, `company_id`, `user_id`, `page`, `action`, `request`/`response` JSONB, `error`), extended per route with conditional JSONB detail sections rather than a new stopgap table. **Reversibility:** costly — rows accumulate, and Phase 4 must migrate or co-exist with them.
+- **D-35:** The hash-chained, tamper-evident trail (RF-036 / ADR-012) remains **Phase 4** work; Phase 1 must not pretend the journal is that trail.
+- **D-36:** Tenant suspension/reactivation, invitation sent/accepted/revoked, membership deactivation, role and RT changes, MFA enrolment/reset, session termination and every platform-admin action are **all** journaled with a `correlation_id` — silence is a defect, not an omission.
 
 ### Password & account policy
-- **D-32:** Minimum password length **10 characters**; no composition rules imposed on top (length beats character classes).
-- **D-33:** Lockout after **6 consecutive failures within a 10-minute window**; the lockout backoff is **30 minutes** and resets on the next successful sign-in. `users.failed_attempts` / `locked_until` already exist for this.
-- **D-34:** A breached-password (HIBP k-anonymity) check is **deferred to Phase 7**; the 10-character floor plus lockout covers the Phase 1 threat model and avoids an outbound call on the registration path.
+- **D-37:** Minimum password length **10 characters**; no composition rules imposed on top (length beats character classes).
+- **D-38:** Lockout after **6 consecutive failures within a 10-minute window**; the lockout backoff is **30 minutes** and resets on the next successful sign-in. `users.failed_attempts` / `locked_until` already exist for this.
+- **D-39:** A breached-password (HIBP k-anonymity) check is **deferred to Phase 7**; the 10-character floor plus lockout covers the Phase 1 threat model and avoids an outbound call on the registration path.
 
 ### E-mail delivery
-- **D-35:** **Mailgun** (EU region, verified sending domain with SPF/DKIM/DMARC) for staging and production; **Mailpit** locally; `MAIL_*` secrets live in the vault. **Reversibility:** costly — DNS records, a vault entry and template bindings all move with a provider change.
-- **D-36:** Phase 1 sends from the **product domain**. Per-tenant branded sender identity is Phase 4 white-label work and must not be improvised here.
-- **D-37:** E-mail carries invitation and recovery **links and notices only** — never a password, a TOTP secret or backup codes.
+- **D-40:** **Mailgun** (EU region, verified sending domain with SPF/DKIM/DMARC) for staging and production; **Mailpit** locally; `MAIL_*` secrets live in the vault. **Reversibility:** costly — DNS records, a vault entry and template bindings all move with a provider change.
+- **D-41:** Phase 1 sends from the **product domain**. Per-tenant branded sender identity is Phase 4 white-label work and must not be improvised here.
+- **D-42:** E-mail carries invitation and recovery **links and notices only** — never a password, a TOTP secret or backup codes.
 
 ### Localization & formats
-- **D-38:** Every string externalized to `frontend/messages/pt-BR.json` namespaces via `next-intl`; no literal in a component, including `aria-label`, toast and validation text. No `en` catalogue until a second language is genuinely required (RNF-031).
-- **D-39:** Dates `dd/mm/aaaa`, decimal comma, `R$ 1.234,56` via BR locale formatting for both UI and API-presented values (RNF-032).
+- **D-42:** Every string externalized to `frontend/messages/pt-BR.json` namespaces via `next-intl`; no literal in a component, including `aria-label`, toast and validation text. No `en` catalogue until a second language is genuinely required (RNF-031).
+- **D-43:** Dates `dd/mm/aaaa`, decimal comma, `R$ 1.234,56` via BR locale formatting for both UI and API-presented values (RNF-032).
 
 ### Claude's Discretion
-- **Where the platform-admin identity is stored.** The logical model lists a `platform_admins` table that does not exist yet, and `memberships` cannot hold these rows (D-28). Default unless redirected: add a `platform_admins` table in Phase 1 with `user_id`, `is_active`, `created_at/updated_at`, RLS-forced and readable only by the platform role and the `alinova` runtime under an explicit platform policy. Nothing else in the model needs to move.
-- **Sequence/identity details, index names, and the exact JSONB key layout of the audit detail sections** — planner's call, constrained by D-29/D-31.
+- **Sequence/identity details, index names, and the exact JSONB key layout of the audit detail sections** — planner's call, constrained by D-34/D-36.
 - **Session rotation implementation** (regenerate vs new row + revoke old) — either satisfies D-22/D-09.
+- **Cookie naming and exact `Path`/`SameSite` values** that realise D-31 — the separation is required, the exact attribute spelling is not.
 
 </decisions>
 
@@ -117,7 +124,8 @@ Does **not** deliver: establishment CRUD and consultant↔establishment assignme
 - **`memberships`** — `user_id`, `tenant_id`, `role_id`, `technical_responsible`, `type`, `status`, `registration_number`: the RT designation is a column, not a role (matches the locked identity model).
 - **`tenants`** — `name`, `document`, `status`, `contact jsonb`, `style_id` (→ `styles` for the white-label columns).
 - **`roles`** (`tenant_id`, `code`, `is_system`) + `permissions` (`group`, `module_id`) + `role_permissions`, and `profiles`/`profile_permissions` as the permission **template** catalogue (never assigned to users).
-- **`audits`** — `tenant_id`, `company_id`, `user_id`, `page`, `action`, `request jsonb`, `response jsonb`, `error`: the journal D-29 extends, not replaces.
+- **`audits`** — `tenant_id`, `company_id`, `user_id`, `page`, `action`, `request jsonb`, `response jsonb`, `error`: the journal D-34 extends, not replaces.
+- **No `platform_admins` table exists yet** — D-26 creates it as the third level of the `memberships` / `company_assignments` family, and it is the only one of the three the runtime role cannot write.
 - **`app.*` schema functions**: `app.current_tenant_id()`, `app.current_user_id()`, `app.login_lookup()` (narrow SECURITY DEFINER for the bootstrap gap).
 
 ### Established Patterns
