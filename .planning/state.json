@@ -1,0 +1,63 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": null,
+  "phases": [
+    {
+      "number": "1",
+      "name": "Identity & Tenancy",
+      "status": "pending"
+    },
+    {
+      "number": "2",
+      "name": "Isolation & Authorization Gate",
+      "status": "pending"
+    },
+    {
+      "number": "3",
+      "name": "Plans, Subscriptions & Module Gating",
+      "status": "pending"
+    },
+    {
+      "number": "4",
+      "name": "White-label, Files, Audit, Outbox & Platform Ops",
+      "status": "pending"
+    },
+    {
+      "number": "5",
+      "name": "Visits, Checklists & Reports",
+      "status": "pending"
+    },
+    {
+      "number": "6",
+      "name": "Documents, Corrective Actions & Notifications",
+      "status": "pending"
+    },
+    {
+      "number": "7",
+      "name": "Payments, Privacy & Upload Security",
+      "status": "pending"
+    },
+    {
+      "number": "8",
+      "name": "Nutrition, Formulation & Regulatory",
+      "status": "pending"
+    },
+    {
+      "number": "9",
+      "name": "Inventory, Production & Financial",
+      "status": "pending"
+    },
+    {
+      "number": "10",
+      "name": "Evolution & AI",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step (plan phase 1)",
+    "reason": "Phase 1 of 10 — needs a plan"
+  },
+  "updated_at": "2026-11-10T00:18:59.270Z"
+}
