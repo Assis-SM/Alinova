@@ -39,8 +39,13 @@ Specification phases (Fase 1–6) sequence delivery; execution phases below are 
 **Plans**: TBD
 
 Plans:
+**Wave 1**
 - [ ] 01-01: TBD
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 01-02: TBD
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 01-03: TBD
 
 ### Phase 2: Isolation & Authorization Gate
