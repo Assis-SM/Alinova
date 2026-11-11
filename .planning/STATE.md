@@ -72,6 +72,15 @@ Recent decisions affecting current work:
 - Schema hardening (2026-11-08): users are created by invitation — a row with `status = 'invite_pending'` is a valid topology artifact that cannot authenticate, carries a single-use `invite_token_hash` plus `invite_expires_at`, and is deleted by a cleanup timer if never accepted. A CHECK makes an invite row without a token and an expiry impossible.
 - Schema hardening (2026-11-08): no data flow is wrapped in a database function. `app.current_tenant_id()`, `app.current_user_id()` and `app.login_lookup()` are the only functions, and functions are added only when a database action genuinely repeats.
 
+### Phase 1 execution state (2026-11-11)
+
+- **Plan 01-01 is mid-flight.** Commits `9a39371` (Task 1) and `373e4a3` (Task 2) exist; **Task 3 is next** — session-backed sign-in (`POST /api/v1/auth/login`, `GET /api/v1/me`), `App\Models\AuthSession` with `issue()`, the `AuditJournal` middleware, and the `user:create` / `platform:admin` artisan commands. `01-01-SUMMARY.md` does not exist yet; it is written when Task 3 closes.
+- **Deviation, approved by the owner:** the backend is **Laravel 13.40**, not Laravel 11. Every Laravel 11 release is blocked by 30 packagist advisories including a TokenGuard authentication bypass; the owner chose newest-stable over the ADR's version pin. Record it in the summary.
+- **Owner environment:** Arch Linux (rolling release) — local PHP is 8.5.11 and Node 26. Prefer newest stable versions for security; the container still pins `php:8.3`.
+- **Credentials:** `backend/.env` holds the two role passwords (`alinova` runtime, `alinova_platform` DDL). `DB_HOST=127.0.0.1` works; the Postgres MCP reaches the same server at `172.17.0.1` as the `postgres` superuser. `.env` is gitignored; **no value ever goes into an `.env.example`** — those files list blank keys only.
+- **Known gap before Phase 2:** neither role holds `CREATEDB`, so `SchemaReplayTest`'s from-zero replay is skipped (7 pass, 1 skip). Before the isolation suite needs to write data, either `ALTER ROLE alinova_platform CREATEDB;` or provision a dedicated `alinova_test` database. Until then tests point at `alinova` itself — read-only assertions only.
+- **`migrations` table exception:** Laravel's bookkeeping table is created by the migrator before the replay migration runs, so the replay's FORCE-RLS assertion excludes it; a later migration hardens it platform-only and revokes it from the runtime role.
+
 ### Pending Todos
 
 - **Relocate the migration (before Phase 1 execution).** `.planning/migrations/0001_schema_hardening.sql` is the raw SQL that was applied to `alinova` on 2026-11-08. It is a preserved sketch, not a Laravel migration. Once the Laravel skeleton exists, relocate its content into `database/migrations/` so a fresh database can be rebuilt from zero, and run it as `alinova_platform` (owner of every table) — never as `alinova`, which has no DDL rights.
