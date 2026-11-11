@@ -139,6 +139,42 @@ test('auth_sessions distinguishes tenant and platform scopes', function () {
         ->and($index->indexdef)->toContain('UNIQUE');
 });
 
+test('the audit journal can record a request that has no tenant yet', function () {
+    $platform = DB::connection('pgsql_platform');
+
+    foreach (['tenant_id', 'company_id', 'user_id'] as $column) {
+        $nullable = $platform->selectOne(
+            "select is_nullable from information_schema.columns
+              where table_name = 'audits' and column_name = ?",
+            [$column]
+        )->is_nullable;
+
+        expect($nullable)->toBe('YES', "audits.{$column} must accept NULL for pre-authentication rows");
+    }
+
+    // An establishment never belongs to no consultancy.
+    $check = $platform->selectOne(
+        "select pg_get_constraintdef(oid) as def from pg_constraint
+          where conname = 'audits_company_requires_tenant_chk'"
+    );
+
+    expect($check)->not->toBeNull()
+        ->and($check->def)->toContain('company_id IS NULL');
+
+    // The anonymous branch must be confined to fully anonymous rows: a session
+    // must not be able to park a row under somebody else's tenant by leaving
+    // user_id null.
+    $policy = $platform->selectOne(
+        "select with_check from pg_policies
+          where tablename = 'audits' and policyname = 'audits_insert'"
+    );
+
+    expect($policy)->not->toBeNull()
+        ->and($policy->with_check)->toContain('tenant_id IS NULL')
+        ->and($policy->with_check)->toContain('company_id IS NULL')
+        ->and($policy->with_check)->toContain('user_id IS NULL');
+});
+
 test('the whole chain replays from zero into an empty database as alinova_platform', function () {
     $platform = DB::connection('pgsql_platform');
 
