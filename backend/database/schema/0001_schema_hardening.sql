@@ -54,32 +54,52 @@
 -- context accessors and one login lookup (which exists solely because
 -- credentials must be resolved before a tenant exists).
 --
--- Run as: superuser (postgres):  psql -d alinova -f this file
--- The file is one transaction after section 1a, so any failure rolls the whole
--- structural change back. Section 1a is the only part that cannot be inside a
--- transaction (ALTER DATABASE ... OWNER is rejected in a transaction block).
+-- Run as: alinova_platform (CREATEDB + CREATEROLE), never as postgres:
+--          psql -d alinova -U alinova_platform -f this file
+--          or `php artisan migrate --database=pgsql_platform`, which
+--          substitutes :alinova_password before executing.
+--
+-- The database is created already owned by alinova_platform
+-- (CREATE DATABASE alinova OWNER alinova_platform). There is deliberately no
+-- ALTER DATABASE ... OWNER anywhere: ownership is correct from the first
+-- statement, alinova never holds pg_database_owner, and no superuser is
+-- involved at any point. Sections 1a onwards are one transaction, so any
+-- failure rolls the whole structural change back.
 -- ============================================================================
 
 -- ============================================================================
--- 1a. ROLE AND DATABASE OWNERSHIP — must run OUTSIDE a transaction block
+-- 1a. RUNTIME ROLE PROVISIONING
+--
+-- alinova_platform is the only object provisioned by hand (it needs
+-- CREATEDB/CREATEROLE, which it cannot grant itself). The runtime role is
+-- created here, BY the platform role, so the platform automatically holds
+-- ADMIN OPTION on it — which is what makes the COMMENT below legal without
+-- superuser.
+--
+-- :alinova_password is substituted by the replaying migration from the
+-- application's DB_PASSWORD. Never write a password into this file.
 -- ============================================================================
 
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'alinova_platform') THEN
-        CREATE ROLE alinova_platform
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'alinova') THEN
+        CREATE ROLE alinova
             LOGIN
             NOSUPERUSER
             NOCREATEDB
             NOCREATEROLE
             NOREPLICATION
-            NOBYPASSRLS;
+            NOBYPASSRLS
+            PASSWORD :alinova_password;
+    ELSE
+        -- Only the password may be reassigned here. Rewriting SUPERUSER (even
+        -- to NOSUPERUSER) requires the SUPERUSER attribute itself, so the
+        -- attribute set above is impossible from the platform role; a role
+        -- that already exists was provisioned correctly and is re-asserted by
+        -- the invariant check, not by this branch.
+        ALTER ROLE alinova PASSWORD :alinova_password;
     END IF;
 END $$;
-
--- Platform owns the database: this moves membership of pg_database_owner away
--- from alinova, which is what removes its implicit CREATE on schema public.
-ALTER DATABASE alinova OWNER TO alinova_platform;
 
 BEGIN;
 
@@ -87,6 +107,10 @@ SET LOCAL client_min_messages = notice;
 
 -- ============================================================================
 -- 0. PREFLIGHT — refuse to run on non-empty tables
+-- `migrations` is excluded: it is Laravel's bookkeeping table and already
+-- holds this chain's own rows by the time hardening runs. It carries no
+-- tenant data, and excluding it keeps the preflight an assertion about the
+-- schema, not about the migrator.
 -- ============================================================================
 DO $$
 DECLARE
@@ -99,6 +123,7 @@ BEGIN
         FROM pg_class c
         JOIN pg_namespace s ON s.oid = c.relnamespace
         WHERE s.nspname = 'public' AND c.relkind = 'r'
+          AND c.relname <> 'migrations'
         ORDER BY 1
     LOOP
         EXECUTE format('SELECT count(*) FROM public.%I', r.relname) INTO n;
@@ -118,10 +143,25 @@ END $$;
 -- 1b. ROLE AND SCHEMA OWNERSHIP (transactional part)
 -- ============================================================================
 
-COMMENT ON ROLE alinova_platform IS
-    'Alinova platform administration: owns the schema and the tables, writes catalogue data (modules, roles, plans). Never used by the website runtime.';
-COMMENT ON ROLE alinova IS
-    'Alinova website runtime role. Non-owner, NOBYPASSRLS, least-privilege grants; RLS policies filter every row it reads or writes.';
+-- Role comments are documentation, not schema. A non-superuser may only
+-- comment on a role on which it holds ADMIN OPTION. True for alinova when this
+-- run created it; false when replaying onto a cluster where the role already
+-- existed, where the comment is skipped instead of aborting the rebuild.
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+          FROM pg_auth_members m
+         WHERE m.member = current_user::regrole
+           AND m.roleid = 'alinova'::regrole
+           AND m.admin_option
+    ) THEN
+        COMMENT ON ROLE alinova IS
+            'Alinova website runtime role. Non-owner, NOBYPASSRLS, least-privilege grants; RLS policies filter every row it reads or writes.';
+    ELSE
+        RAISE NOTICE 'role comment skipped: % lacks ADMIN OPTION on alinova', current_user;
+    END IF;
+END $$;
 
 -- Helper functions live in schema app, never in public (separation of
 -- concerns). app is owned by the platform role so the runtime role cannot
@@ -177,6 +217,7 @@ BEGIN
         JOIN pg_namespace s ON s.oid = c.relnamespace
         WHERE s.nspname = 'public'
           AND c.relkind = 'r'
+          AND c.relname <> 'migrations'   -- framework bookkeeping, owned by 0003
           AND EXISTS (SELECT 1 FROM pg_attribute a
                       WHERE a.attrelid = c.oid AND a.attname = 'id'
                         AND a.attidentity = '' AND a.attnotnull)
@@ -196,6 +237,7 @@ BEGIN
         FROM pg_class c
         JOIN pg_namespace s ON s.oid = c.relnamespace
         WHERE s.nspname = 'public' AND c.relkind = 'r'
+          AND c.relname <> 'migrations'   -- framework bookkeeping, owned by 0003
     LOOP
         EXECUTE format(
             'ALTER TABLE public.%I
@@ -713,6 +755,7 @@ BEGIN
         FROM pg_class c
         JOIN pg_namespace s ON s.oid = c.relnamespace
         WHERE s.nspname = 'public' AND c.relkind = 'r'
+          AND c.relname <> 'migrations'   -- framework bookkeeping, owned by 0003
     LOOP
         EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', r.relname);
         EXECUTE format('ALTER TABLE public.%I FORCE  ROW LEVEL SECURITY', r.relname);
@@ -730,6 +773,7 @@ BEGIN
         FROM pg_class c
         JOIN pg_namespace s ON s.oid = c.relnamespace
         WHERE s.nspname = 'public' AND c.relkind = 'r'
+          AND c.relname <> 'migrations'   -- framework bookkeeping, owned by 0003
     LOOP
         EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I',
                        r.relname || '_platform_all', r.relname);

@@ -7,13 +7,18 @@ use Illuminate\Support\Facades\DB;
  * Replays the schema-handling script that built the `alinova` database.
  *
  * The script is the only record of how that database was made, so it is
- * replayed verbatim rather than re-derived. It must run as `alinova_platform`
- * (owner of every table); the runtime role holds no DDL rights.
+ * replayed rather than re-derived. It must run as `alinova_platform` (owner of
+ * every table); the runtime role holds no DDL rights and is in fact created by
+ * the script's section 1a.
  *
- * The script contains `ALTER DATABASE ... OWNER TO`, which PostgreSQL rejects
- * inside a transaction block — hence $withinTransaction = false. Everything
- * else in the file is a single atomic body, so a failure mid-file leaves an
- * operator able to inspect and rerun; it is a from-zero rebuild, not a patch.
+ * Ownership of the database itself is never touched: `CREATE DATABASE alinova
+ * OWNER alinova_platform` already made the platform role the owner, so there is
+ * no ALTER DATABASE statement anywhere in the chain and no superuser is
+ * involved at any point. $withinTransaction stays false because the script
+ * issues its own BEGIN/COMMIT.
+ *
+ * :alinova_password is substituted from the application's DB_PASSWORD, so the
+ * runtime role can be created without a secret ever entering the repository.
  */
 return new class extends Migration
 {
@@ -38,11 +43,17 @@ return new class extends Migration
             throw new RuntimeException("Schema source not found at {$path}.");
         }
 
-        $sql = file_get_contents($path);
+        $sql = $this->withRuntimePassword(file_get_contents($path));
 
-        if (! str_contains($sql, 'ALTER DATABASE alinova OWNER TO alinova_platform')) {
+        if (! str_contains($sql, 'CREATE ROLE alinova')) {
             throw new RuntimeException(
-                'Refusing to replay: the schema source is not the file that owns the database to alinova_platform.'
+                'Refusing to replay: the schema source does not provision the runtime role.'
+            );
+        }
+
+        if (preg_match('/^\s*ALTER\s+DATABASE\b/mi', $sql) === 1) {
+            throw new RuntimeException(
+                'Refusing to replay: ownership must come from CREATE DATABASE, never an ALTER DATABASE statement.'
             );
         }
 
@@ -51,6 +62,29 @@ return new class extends Migration
         $connection->unprepared($sql);
 
         $this->assertHardeningInvariants($connection);
+    }
+
+    /**
+     * Injects the runtime role's password without writing it to disk.
+     *
+     * The placeholder sits inside a dollar-quoted DO body, where bind
+     * parameters are illegal, so the literal is escaped by hand and spliced in.
+     */
+    private function withRuntimePassword(string $sql): string
+    {
+        $password = (string) config('database.connections.pgsql.password');
+
+        if ($password === '') {
+            throw new RuntimeException(
+                'DB_PASSWORD is empty: the runtime role cannot be created without a password.'
+            );
+        }
+
+        return str_replace(
+            ':alinova_password',
+            "'".str_replace("'", "''", $password)."'",
+            $sql
+        );
     }
 
     public function down(): void
@@ -62,9 +96,16 @@ return new class extends Migration
 
     private function schemaAlreadyPresent($connection): bool
     {
-        $row = $connection->selectOne("select to_regclass('public.tenants') as present");
+        // The baseline (0000) already created `tenants`, so table presence
+        // cannot mean "hardened". The fingerprint of hardening is the `app`
+        // schema helper plus the auth_sessions table it introduces: neither
+        // exists in the original export.
+        $hardened = $connection->selectOne(
+            "select to_regclass('public.auth_sessions') as sessions,
+                    to_regproc('app.current_tenant_id') as tenant_accessor"
+        );
 
-        return $row?->present !== null;
+        return $hardened?->sessions !== null && $hardened?->tenant_accessor !== null;
     }
 
     private function assertHardeningInvariants($connection): void
@@ -105,6 +146,14 @@ return new class extends Migration
 
         if ((int) $owner->c > 0) {
             throw new RuntimeException('Some public tables are not owned by alinova_platform.');
+        }
+
+        $dbOwner = $connection->selectOne(
+            'select pg_get_userbyid(datdba) as owner from pg_database where datname = current_database()'
+        )?->owner;
+
+        if ($dbOwner !== 'alinova_platform') {
+            throw new RuntimeException("The database must be owned by alinova_platform, found {$dbOwner}.");
         }
 
         $bypass = $connection->selectOne(

@@ -31,6 +31,33 @@ Both credentials are required — `DB_USERNAME`/`DB_PASSWORD` and `DB_PLATFORM_U
 RLS is enabled **and forced** on every tenant-bearing table. Tenant context is set per transaction
 with `SET LOCAL app.tenant_id`, and the connection is reset on return to the pool.
 
+### Rebuilding the database from zero
+
+The schema is reproducible without ever connecting as `postgres`. There is exactly **one** manual
+step, and it is a superuser act performed once per cluster:
+
+```sql
+-- as postgres, once
+CREATE ROLE alinova_platform LOGIN CREATEDB CREATEROLE PASSWORD '…';
+```
+
+Everything after that runs as `alinova_platform`:
+
+```bash
+createdb -O alinova_platform alinova          # ownership is correct from the start
+cd backend && php artisan migrate --database=pgsql_platform
+```
+
+The chain is `0000` (the original ERD export, 20 tables) → `0001` (hardening: the runtime role,
+identity columns, timestamps, keys, RLS, grants) → `platform_admins` → `auth_sessions.scope` →
+framework tables. A full rebuild is asserted by `SchemaReplayTest`, which replays the whole chain
+into a throwaway database and checks ownership, FORCE RLS and the runtime role's lack of rights.
+
+There is deliberately **no `ALTER DATABASE … OWNER`** anywhere: the database is created already owned
+by `alinova_platform`, so alinova never inherits `pg_database_owner` and never holds implicit CREATE
+on `public`. The runtime role's password is injected from `DB_PASSWORD` at replay time — no secret is
+stored in `database/schema/`.
+
 ## Local stack
 
 ```bash

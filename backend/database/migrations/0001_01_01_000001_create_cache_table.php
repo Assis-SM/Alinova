@@ -8,16 +8,21 @@ return new class extends Migration
 {
     /**
      * Run the migrations.
+     *
+     * DDL belongs to the platform role: the runtime connection `alinova` holds
+     * no CREATE on schema public, so a schema-builder call on it fails by
+     * design. Naming the connection explicitly keeps that true even when the
+     * migrator is invoked without --database=pgsql_platform.
      */
     public function up(): void
     {
-        Schema::create('cache', function (Blueprint $table) {
+        Schema::connection('pgsql_platform')->create('cache', function (Blueprint $table) {
             $table->string('key')->primary();
             $table->mediumText('value');
             $table->bigInteger('expiration')->index();
         });
 
-        Schema::create('cache_locks', function (Blueprint $table) {
+        Schema::connection('pgsql_platform')->create('cache_locks', function (Blueprint $table) {
             $table->string('key')->primary();
             $table->string('owner');
             $table->bigInteger('expiration')->index();
@@ -29,7 +34,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('cache');
-        Schema::dropIfExists('cache_locks');
+        Schema::connection('pgsql_platform')->dropIfExists('cache');
+        Schema::connection('pgsql_platform')->dropIfExists('cache_locks');
     }
 };
