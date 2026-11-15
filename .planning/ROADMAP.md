@@ -36,14 +36,14 @@ Specification phases (Fase 1–6) sequence delivery; execution phases below are 
   2. A user signs in with email/password, an administrator is challenged for a second factor, and password recovery and session termination work from any device.
   3. Consultancy admin invites a member; the invitation becomes an active membership on acceptance, and deactivation invalidates that member's sessions immediately.
   4. One person can hold memberships in two consultancies and switch between them without data from one appearing in the other.
-**Plans**: 7 plans in 7 sequential waves — 1 complete, 6 pending
+**Plans**: 2/7 plans executed in 7 sequential waves — 1 complete, 6 pending
 
 Plans:
 **Wave 1**
 - [x] 01-01: Backend walking skeleton — two-role database contract, schema replayed from zero as `alinova_platform`, cookie sign-in, audit journal, bootstrap commands
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 01-02: Frontend walking skeleton — standalone Next.js 14, UI-SPEC tokens for both themes, pt-BR catalogue, real login form and dashboard
+- [x] 01-02: Frontend walking skeleton — standalone Next.js 14, UI-SPEC tokens for both themes, pt-BR catalogue, real login form and dashboard
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 01-03: Tenant context — queryable memberships, active consultancy in session and URL, per-transaction GUC, switcher above one membership
@@ -234,7 +234,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Identity & Tenancy | 1/7 | In Progress | - |
+| 1. Identity & Tenancy | 2/7 | In Progress | - |
 | 2. Isolation & Authorization Gate | 0/TBD | Not started | - |
 | 3. Plans, Subscriptions & Module Gating | 0/TBD | Not started | - |
 | 4. White-label, Files, Audit, Outbox & Platform Ops | 0/TBD | Not started | - |
