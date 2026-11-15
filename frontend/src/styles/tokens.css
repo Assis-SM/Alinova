@@ -1,0 +1,90 @@
+/*
+ * Alinova design tokens — the single source of truth for both themes.
+ * Contract: .planning/phases/01-identity-tenancy/01-UI-SPEC.md
+ *
+ * Dark is the default theme; light is a complete equal theme. Every semantic
+ * token declares BOTH values — a token with a single value is a defect, and
+ * `tokens.test.ts` fails the build when one appears.
+ *
+ * Consume these through Tailwind utilities (bg-canvas, text-muted, gap-lg …)
+ * or `var(--color-…)`. Never hardcode a hex in a component.
+ */
+
+@theme {
+  /* Fonts are wired by next/font in the root layout (see src/app/[locale]/layout). */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-playfair), Georgia, "Times New Roman", serif;
+
+  /* Exactly two weights exist in the product. */
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+
+  /* Exactly five type sizes; Display is the only serif role. */
+  --text-label: 14px;
+  --text-body-compact: 14px;
+  --text-body: 16px;
+  --text-heading: 20px;
+  --text-display: 28px;
+
+  --leading-label: 19px;
+  --leading-compact: 21px;
+  --leading-body: 24px;
+  --leading-heading: 24px;
+  --leading-display: 34px;
+
+  --tracking-display: -0.01em;
+  --tracking-label: 0.02em;
+
+  /* Spacing: multiples of 4. 44px touch targets are the one documented exception. */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-2xl: 48px;
+  --spacing-3xl: 64px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-full: 9999px;
+
+  --container-auth-card: 420px;
+  --container-shell: 1280px;
+
+  --breakpoint-sm: 640px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1440px;
+}
+
+/* ── Dark (default) ─────────────────────────────────────────────────────── */
+:root,
+[data-theme="dark"] {
+  --color-canvas: #192438;
+  --color-surface: #30384d;
+  --color-border: #39425a;
+  --color-border-control: #7e8aaa;
+  --color-text: #ffffff;
+  --color-text-muted: #a9b1be;
+  --color-accent: #d2af37;
+  --color-on-accent: #192438;
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger: #fca5a5;
+  --color-destructive: #b91c1c;
+}
+
+/* ── Light (complete, not partial) ──────────────────────────────────────── */
+[data-theme="light"] {
+  --color-canvas: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-border: #d8dde7;
+  --color-border-control: #78849c;
+  --color-text: #192438;
+  --color-text-muted: #5b6577;
+  --color-accent: #d2af37;
+  --color-on-accent: #192438;
+  --color-success: #047857;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+  --color-destructive: #991b1b;
+}

@@ -1,0 +1,62 @@
+{
+  "common": {
+    "brand": "alinova",
+    "description": "Plataforma de segurança de alimentos para consultorias.",
+    "loading": "Carregando…",
+    "retry": "Tentar novamente",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "not_available": "—"
+  },
+  "auth": {
+    "login": {
+      "title": "Entrar na sua conta",
+      "subtitle": "Use o e-mail cadastrado pela sua consultoria.",
+      "email_label": "E-mail",
+      "password_label": "Senha",
+      "submit": "Entrar",
+      "submitting": "Entrando…",
+      "recovery_link": "Esqueci minha senha",
+      "error_invalid": "E-mail ou senha incorretos. Verifique os dados e tente novamente.",
+      "error_locked": "Acesso bloqueado por tentativas demais. Tente novamente em alguns minutos ou recupere sua senha.",
+      "error_generic": "Algo falhou do nosso lado. Tente novamente; se continuar, fale com o suporte informando o código {correlationId}.",
+      "error_email_required": "Informe o e-mail.",
+      "error_password_required": "Informe a senha."
+    },
+    "mfa": {
+      "title": "Ative a verificação em duas etapas.",
+      "body": "Use um aplicativo autenticador para gerar códigos de 6 dígitos.",
+      "submit": "Confirmar código"
+    },
+    "recovery": {
+      "title": "Recuperar senha",
+      "submit": "Enviar link de recuperação"
+    },
+    "theme": {
+      "label": "Tema",
+      "dark": "Escuro",
+      "light": "Claro"
+    }
+  },
+  "dashboard": {
+    "title": "Painel",
+    "greeting": "Bem-vindo de volta, {name}.",
+    "account": {
+      "heading": "Sua conta",
+      "status_active": "Ativa",
+      "name": "Nome",
+      "email": "E-mail",
+      "last_seen": "Último acesso"
+    }
+  },
+  "shell": {
+    "nav": {
+      "painel": "Painel",
+      "estabelecimentos": "Estabelecimentos",
+      "visitas": "Visitas",
+      "equipe": "Equipe",
+      "documentos": "Documentos"
+    },
+    "profile_link": "Perfil e segurança"
+  }
+}
