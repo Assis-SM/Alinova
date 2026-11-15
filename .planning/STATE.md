@@ -4,10 +4,10 @@ current_phase: 1
 current_phase_name: Identity & Tenancy
 status: executing
 stopped_at: Plan 01-01 complete; plan 01-02 (frontend skeleton) is next
-last_updated: "2026-11-11T22:30:00.000Z"
-last_activity: 2026-11-11
-last_activity_desc: Plan 01-01 closed — schema rebuilds from zero without a superuser, cookie sign-in and the audit journal land
-state_head: 3313ce2
+last_updated: "2026-11-15T15:18:45.681Z"
+last_activity: 2026-11-15
+last_activity_desc: Context files reconciled — plan 01-01 recorded as closed on every surface, plan 01-02 named as the next action
+state_head: 7cd6c9a1570a2b4bb757d8d1f9486c58da7ccf57
 progress:
   total_phases: 10
   completed_phases: 0
@@ -32,24 +32,24 @@ Plan: 1 of 7 complete (01-01); 01-02 next
 Status: Backend walking skeleton is live; frontend skeleton is unblocked
 Last activity: 2026-11-11 — Plan 01-01 closed: from-zero rebuild without a superuser, `POST /api/v1/auth/login` + `GET /api/v1/me`, `AuditJournal`, `user:create` / `platform:admin`
 
-Progress: [█░░░░░░░] 14%
+Progress: [█░░░░░░░░░] 14%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 0
-- Average duration: -
-- Total execution time: 0 hours
+- Total plans completed: 1
+- Average duration: 2 sessions
+- Total execution time: 2 sessions (32k tokens, 27 tests / 131 assertions green)
 
 **By Phase:**
 
-| Phase | Plans | Total | Avg/Plan |
-|-------|-------|-------|----------|
-| - | - | - | - |
+| Phase                 | Plans | Total | Avg/Plan   |
+|-----------------------|-------|-------|------------|
+| 1. Identity & Tenancy | 1     | 7     | 2 sessions |
 
 **Recent Trend:**
-- Last 5 plans: -
-- Trend: -
+- Last 5 plans: 01-01 (2026-11-11)
+- Trend: no trend yet — one plan
 
 *Updated after each plan completion*
 
@@ -71,10 +71,12 @@ Recent decisions affecting current work:
 - Schema hardening (2026-11-08): `payments.external_payment_key` is the single idempotency key (RF-041); the provider transaction id is kept for reconciliation only.
 - Schema hardening (2026-11-08): users are created by invitation — a row with `status = 'invite_pending'` is a valid topology artifact that cannot authenticate, carries a single-use `invite_token_hash` plus `invite_expires_at`, and is deleted by a cleanup timer if never accepted. A CHECK makes an invite row without a token and an expiry impossible.
 - Schema hardening (2026-11-08): no data flow is wrapped in a database function. `app.current_tenant_id()`, `app.current_user_id()` and `app.login_lookup()` are the only functions, and functions are added only when a database action genuinely repeats.
+- Context reconciliation (2026-11-15): this file's own "Phase 1 execution state" section and `ROADMAP.md`'s Phase 1 plan list had drifted from disk — the first still described plan 01-01 as mid-flight with Task 3 pending, the second listed three waves with `TBD` names against seven plans that exist. Both now report what the repository says: 01-01 closed, seven named plans in seven sequential waves, 1/7 complete.
 
-### Phase 1 execution state (2026-11-11)
+### Phase 1 execution state (2026-11-15)
 
-- **Plan 01-01 is mid-flight.** Commits `9a39371` (Task 1) and `373e4a3` (Task 2) exist; **Task 3 is next** — session-backed sign-in (`POST /api/v1/auth/login`, `GET /api/v1/me`), `App\Models\AuthSession` with `issue()`, the `AuditJournal` middleware, and the `user:create` / `platform:admin` artisan commands. `01-01-SUMMARY.md` does not exist yet; it is written when Task 3 closes.
+- **Plan 01-01 is CLOSED (2026-11-11).** Task 1 `9a39371` (Laravel 13 scaffold and the two-role contract), Task 2 `373e4a3` + `55a7824` (schema hardening replayed from zero, then rebuilt without a superuser), Task 3 `3313ce2` + `7cd6c9a` (pre-authentication journal rows, cookie sign-in, `GET /api/v1/me`, `AuditJournal` middleware, `user:create` / `platform:admin`). `01-01-SUMMARY.md` exists: 3/3 tasks, 27 tests / 131 assertions green, twice in a row. **Next is plan 01-02 (frontend walking skeleton), which has not started — `frontend/` does not exist.**
+- The migration relocation is closed: the content of `.planning/migrations/0001_schema_hardening.sql` now lives in `backend/database/schema/0001_schema_hardening.sql` and is replayed by `0001_01_01_000000_replay_schema_hardening`, preceded by `0000_original_db.sql` (the original ERD export) and `0000_01_01_000000_replay_original_schema`. Ran as `alinova_platform`, never as `alinova`.
 - **Deviation, approved by the owner:** the backend is **Laravel 13.40**, not Laravel 11. Every Laravel 11 release is blocked by 30 packagist advisories including a TokenGuard authentication bypass; the owner chose newest-stable over the ADR's version pin. Record it in the summary.
 - **Owner environment:** Arch Linux (rolling release) — local PHP is 8.5.11 and Node 26. Prefer newest stable versions for security; the container still pins `php:8.3`.
 - **Credentials:** `backend/.env` holds the two role passwords (`alinova` runtime, `alinova_platform` DDL). `DB_HOST=127.0.0.1` works; the Postgres MCP reaches the same server at `172.17.0.1` as the `postgres` superuser. `.env` is gitignored; **no value ever goes into an `.env.example`** — those files list blank keys only.
@@ -86,9 +88,9 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-- **Relocate the migration — DONE (2026-11-11).** The content of `.planning/migrations/0001_schema_hardening.sql` now lives in `backend/database/schema/0001_schema_hardening.sql` and is replayed by `0001_01_01_000000_replay_schema_hardening`, preceded by `0000_original_db.sql` (the original ERD export) and `0000_01_01_000000_replay_original_schema`. Ran as `alinova_platform`, never as `alinova`.
 - **Two database credentials in Phase 1.** Because the platform role owns the schema, the application needs both: `alinova` for runtime (`SET LOCAL app.tenant_id` / `app.user_id` per transaction, session pooling with `DISCARD ALL` on return) and `alinova_platform` for migrations and catalogue writes. Provisioning both is Phase 1 infrastructure work.
 - **Confirm the database tooling name.** The owner refers to the Postgres MCP server as **CristalDBA**; in this session it is reachable as the `postgres` MCP server pointing at the `alinova` database. Earlier references to ``plur`` for database work were a mistake — PLUR is the persistent-memory tool, CristalDBA is the database tool.
+- **Known limits handed from 01-01 into 01-02 and later plans** (from `01-01-SUMMARY.md`): `/me` returns `memberships: []` until 01-03 fills it, so the shell renders no switcher (correct per D-23); the `audit_tenant_id` / `audit_company_id` request attributes are set by nobody until 01-03 and 01-05; nothing writes `users.locked_until` yet, so the lockout counter and backoff belong to 01-07; outside `ScratchDatabase` the suite still points at the live `alinova` database, so Phase 2's isolation suite needs a standing test-database decision.
 
 ### Blockers/Concerns
 
@@ -100,9 +102,10 @@ Recent decisions affecting current work:
 
 ## Quick Tasks Completed
 
-| Quick ID | Slug | Date | Status | Commit |
-|----------|------|------|--------|--------|
-| 261108-nxh | update-state-md-after-schema-hardening-a | 2026-11-08 | complete | (this commit) |
+| # | Description | Date | Commit | Status | Directory |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Quick ID: 261108-nxh · update-state-md-after-schema-hardening-a | 2026-11-08 | (this commit) | complete | — |
+| 2 | Context repair: reconcile STATE.md execution state/metrics/session continuity and ROADMAP.md Phase 1 plan list with the closed plan 01-01 (docs only, no code) | 2026-11-15 | (this commit) | complete | — |
 
 ## Deferred Items
 
@@ -114,6 +117,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-09T23:09:49.499Z
-Stopped at: Phase 1 context gathered
-Resume file: .planning/phases/01-identity-tenancy/01-CONTEXT.md
+Last session: 2026-11-15T15:12:14.633Z
+Stopped at: Plan 01-01 closed; plan 01-02 (frontend walking skeleton) not started — `frontend/` does not exist
+Resume file: .planning/phases/01-identity-tenancy/01-02-PLAN.md
