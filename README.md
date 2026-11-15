@@ -90,6 +90,28 @@ cd frontend && npm run build && npm test
 
 The container stays on `php:8.3`; a local run uses whatever PHP the host provides.
 
+## Branching
+
+Three tiers, in order of authority:
+
+| Branch | Holds | Rule |
+| --- | --- | --- |
+| `main` | released state | never receives direct work; merged into only from `dev` |
+| `dev` | integration | a finished `feature/*` lands here once it passes its own tests **and** has been exercised against the other app |
+| `feature/<phase>-<slug>` | one unit of work | branched off `dev`, never off `main` |
+
+```bash
+git switch -c feature/01-frontend-skeleton dev   # branch off dev
+# … atomic commits …
+git switch dev  && git merge --no-ff feature/01-frontend-skeleton
+git switch main && git merge --no-ff dev
+```
+
+A frontend feature is not mergeable until it has run against the **live API**, not a mock — the
+walking skeleton exists precisely to prove that seam. There is no remote yet, so no branch is
+protected at the server level; the discipline is the protection. GSD's branch automation stays
+disabled (`branching_strategy: none`) because it forks off `origin/HEAD`, which does not exist.
+
 ## Conventions
 
 - Product surface is **pt-BR**; code, comments and planning artifacts are English.

@@ -165,8 +165,8 @@ The specification assigns no individual priority to RNFs and treats them as cros
 #### Internationalization & Localization
 
 - [ ] **RNF-030** — Nutrition labelling rules support the regulatory references in force (Fase 3)
-- [ ] **RNF-031** — Application language is pt-BR, with strings externalized and i18n structure in place (Fase 1)
-- [ ] **RNF-032** — Local formats for dates, numbers and currency (BR) (Fase 1)
+- [x] **RNF-031** — Application language is pt-BR, with strings externalized and i18n structure in place (Fase 1)
+- [x] **RNF-032** — Local formats for dates, numbers and currency (BR) (Fase 1)
 
 #### Operations & Deployment
 

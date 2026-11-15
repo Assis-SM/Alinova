@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 current_phase: 1
 current_phase_name: Identity & Tenancy
 status: executing
-stopped_at: Plan 01-01 complete; plan 01-02 (frontend skeleton) is next
-last_updated: "2026-11-15T15:18:45.681Z"
+stopped_at: Plan 01-02 complete; plan 01-03 (tenant context) is next
+last_updated: "2026-11-15T18:47:18.153Z"
 last_activity: 2026-11-15
-last_activity_desc: Context files reconciled — plan 01-01 recorded as closed on every surface, plan 01-02 named as the next action
-state_head: 7cd6c9a1570a2b4bb757d8d1f9486c58da7ccf57
+last_activity_desc: Plan 01-02 closed — the web app signs in end-to-end over the live API
+state_head: fb46cb7966f57d61ccf00fc4a2a4c9e3bb83e9a6
 progress:
   total_phases: 10
   completed_phases: 0
   total_plans: 7
-  completed_plans: 1
-  percent: 14
+  completed_plans: 2
+  percent: 0
 ---
 
 # Project State
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (updated 2026-11-08)
 ## Current Position
 
 Phase: 1 (Identity & Tenancy) — EXECUTING
-Plan: 1 of 7 complete (01-01); 01-02 next
-Status: Backend walking skeleton is live; frontend skeleton is unblocked
-Last activity: 2026-11-11 — Plan 01-01 closed: from-zero rebuild without a superuser, `POST /api/v1/auth/login` + `GET /api/v1/me`, `AuditJournal`, `user:create` / `platform:admin`
+Plan: 3 of 7 (01-01 and 01-02 complete; 01-03 next)
+Status: Plan 01-02 closed on `feature/01-frontend-skeleton`, ready to merge into `dev`
+Last activity: 2026-11-15 — plan 01-02 closed: Next 16 app on both themes, pt-BR catalogue, Playwright green against the live API
 
-Progress: [█░░░░░░░░░] 14%
+Progress: [░░░░░░░░░░] 0% of phases · 2/7 plans complete
 
 ## Performance Metrics
 
@@ -52,6 +52,11 @@ Progress: [█░░░░░░░░░] 14%
 - Trend: no trend yet — one plan
 
 *Updated after each plan completion*
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 1 P02 | 1 session | 3 tasks | 24 files |
 
 ## Accumulated Context
 
@@ -72,11 +77,14 @@ Recent decisions affecting current work:
 - Schema hardening (2026-11-08): users are created by invitation — a row with `status = 'invite_pending'` is a valid topology artifact that cannot authenticate, carries a single-use `invite_token_hash` plus `invite_expires_at`, and is deleted by a cleanup timer if never accepted. A CHECK makes an invite row without a token and an expiry impossible.
 - Schema hardening (2026-11-08): no data flow is wrapped in a database function. `app.current_tenant_id()`, `app.current_user_id()` and `app.login_lookup()` are the only functions, and functions are added only when a database action genuinely repeats.
 - Context reconciliation (2026-11-15): this file's own "Phase 1 execution state" section and `ROADMAP.md`'s Phase 1 plan list had drifted from disk — the first still described plan 01-01 as mid-flight with Task 3 pending, the second listed three waves with `TBD` names against seven plans that exist. Both now report what the repository says: 01-01 closed, seven named plans in seven sequential waves, 1/7 complete.
+- Branching (2026-11-15, owner instruction): three tiers — `main` receives only what `dev` has integrated, `dev` receives a `feature/*` branch once that branch passes its own tests **and** has been exercised against the other app (frontend against the live API, not a mock), and feature work is branched off `dev`, never off `main`. `main` currently equals `dev` at the point plan 01-01 closed. Because the repository has **no remote**, GSD's `branching_strategy` stays `none` — its automation forks off `origin/HEAD` and refuses without one — so branches are created and merged by hand until a remote exists. Convention documented in `README.md` § Branching.
 
 ### Phase 1 execution state (2026-11-15)
 
 - **Plan 01-01 is CLOSED (2026-11-11).** Task 1 `9a39371` (Laravel 13 scaffold and the two-role contract), Task 2 `373e4a3` + `55a7824` (schema hardening replayed from zero, then rebuilt without a superuser), Task 3 `3313ce2` + `7cd6c9a` (pre-authentication journal rows, cookie sign-in, `GET /api/v1/me`, `AuditJournal` middleware, `user:create` / `platform:admin`). `01-01-SUMMARY.md` exists: 3/3 tasks, 27 tests / 131 assertions green, twice in a row. **Next is plan 01-02 (frontend walking skeleton), which has not started — `frontend/` does not exist.**
 - The migration relocation is closed: the content of `.planning/migrations/0001_schema_hardening.sql` now lives in `backend/database/schema/0001_schema_hardening.sql` and is replayed by `0001_01_01_000000_replay_schema_hardening`, preceded by `0000_original_db.sql` (the original ERD export) and `0000_01_01_000000_replay_original_schema`. Ran as `alinova_platform`, never as `alinova`.
+- **Plan 01-02 is CLOSED (2026-11-15)** on `feature/01-frontend-skeleton`: `c66f9f9` (Next 16 scaffold, tokens for both themes, pt-BR catalogue, proxy, next-intl plugin), `e8bdd93` (sign-in form, dashboard, server-side session, Playwright), `fb46cb7` (CORS, unencrypted session cookie, session driver). 8 Vitest + 2 Playwright tests green against the live API; backend still 27/131.
+- **Owner action outstanding — `SESSION_DRIVER`.** `backend/.env` resolves it to `array`, which keeps a session for one request, so the CSRF token never survives to the POST and every login is a 419. `.env` is the owner's file and was not edited. Set `SESSION_DRIVER=file` locally; choose `redis` or `database` for staging/production (`.env.example` leaves it blank → `database`, and no `sessions` table exists yet).
 - **Deviation, approved by the owner:** the backend is **Laravel 13.40**, not Laravel 11. Every Laravel 11 release is blocked by 30 packagist advisories including a TokenGuard authentication bypass; the owner chose newest-stable over the ADR's version pin. Record it in the summary.
 - **Owner environment:** Arch Linux (rolling release) — local PHP is 8.5.11 and Node 26. Prefer newest stable versions for security; the container still pins `php:8.3`.
 - **Credentials:** `backend/.env` holds the two role passwords (`alinova` runtime, `alinova_platform` DDL). `DB_HOST=127.0.0.1` works; the Postgres MCP reaches the same server at `172.17.0.1` as the `postgres` superuser. `.env` is gitignored; **no value ever goes into an `.env.example`** — those files list blank keys only.

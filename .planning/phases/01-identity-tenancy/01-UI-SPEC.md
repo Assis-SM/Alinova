@@ -25,6 +25,22 @@ created: "2026-11-08"
 | Icon library | `lucide-react` (shadcn default); 16px in compact surfaces, 20px in comfortable surfaces |
 | Font | UI: **Inter** 400/600 · Display: **Playfair Display** 600 — both self-hosted through `next/font`, never a CDN (LGPD + performance) |
 
+### Design source (Paper)
+
+The visual reference lives in the Paper file **First Alinova** (page `Page 1`), four artboards at 1440×900:
+
+| Artboard | Shows |
+|----------|-------|
+| `Entrar — escuro` | The login screen in the default theme |
+| `Entrar — claro` | The same screen in light, carrying the failed-sign-in state |
+| `Painel — escuro` | The authenticated shell and dashboard |
+| `Painel — claro` | The same shell in light |
+
+The artboards are **the reference for layout and rhythm; this document remains the source of truth for values.** Two rulings made there are recorded here because they are contract decisions, not drawing choices:
+
+1. **The theme toggle appears on the auth screens only.** Pre-authentication there is no profile to reach, so the toggle sits in the page corner. Authenticated screens do not carry it — `## Theme` puts the preference in **Perfil e segurança**, and a second control would be a second source of truth.
+2. **The dashboard empty-state CTA is an outlined button, not brass.** The accent list allows brass only for *the primary CTA on an auth or form surface*; an empty state on a dashboard is neither.
+
 ### Theme
 
 Dark-first, matching the owner's identity snapshot: the product's default theme is dark, and light is a complete first-class theme. Theme is a per-user preference stored server-side, applied on the server render (no flash of the wrong theme), toggled from **Perfil e segurança**. Every semantic token declares both values; a token with a single value is a defect.
@@ -110,6 +126,18 @@ Exceptions:
 - **44px minimum touch target** on comfortable surfaces (control height, row action hit area). This is the only place a non-multiple-of-4 value is allowed.
 - **32px control height** on compact surfaces, **40px row height** — the two density constants, declared once here and referenced everywhere.
 - Hairlines (1px borders) and focus rings (2px ring + 2px offset) are not spacing values and are exempt from the scale.
+
+### Radius
+
+Added 2026-11-15 by the design pass: the contract carried no radius scale, and the alternative was inventing a value per component.
+
+| Token           | Value  | Usage |
+|-----------------|--------|-------|
+| `--radius-sm`   | 6px    | Controls: inputs, buttons, select triggers |
+| `--radius-md`   | 10px   | Surfaces: cards, dialogs, panels |
+| `--radius-full` | 9999px | Chips, avatars, the active-nav bar and the theme-toggle pill |
+
+Keep it tight. Nothing on a surface uses a radius above 10px — a soft, rounded card reads as a different (later-2010s) product than this one.
 
 ---
 
@@ -206,6 +234,19 @@ Tone: direct address **você**, no honorifics, plain verbs. All strings external
 | Success — consultancy created | **Consultoria criada.** |
 | Success — invitation sent | **Convite enviado.** |
 | Success — brand saved | **Identidade visual atualizada.** |
+| Login title (`auth.login.title`) | **Entrar na sua conta** |
+| Login subtitle (`auth.login.subtitle`) | Use o e-mail cadastrado pela sua consultoria. — states why there is no sign-up: people arrive by invitation |
+| Field label — e-mail (`auth.login.email_label`) | **E-mail** |
+| Field label — password (`auth.login.password_label`) | **Senha** |
+| Auth inline link (`auth.login.recovery_link`) | **Esqueci minha senha** — rendered from plan 01-07 onwards; the anchor exists on the login screen before the route does |
+| Dashboard title (`dashboard.title`) | **Painel** |
+| Dashboard greeting (`dashboard.greeting`) | **Bem-vindo de volta, {name}.** |
+| Account card heading (`dashboard.account.heading`) | **Sua conta** |
+| Account card status (`dashboard.account.status_active`) | **ATIVA** — uppercased by CSS, never typed in caps, so the catalogue stays sentence-case |
+| Account card row labels (`dashboard.account.name`, `.email`, `.last_seen`) | **Nome** · **E-mail** · **Último acesso** |
+| Sidebar navigation (`shell.nav.*`) | **Painel** · **Estabelecimentos** · **Visitas** · **Equipe** · **Documentos** |
+| Sidebar user menu (`shell.profile_link`) | **Perfil e segurança** |
+| Tenant label under the wordmark (`shell.tenant_label`) | the active tenant's own `styles.label` — **never** a hardcoded product string |
 
 Rules for all copy: no exclamation marks; no "por favor"; a destructive action's button label repeats the verb of its title; every error names what happened and what to do next; the justification field on tenant suspension is not optional (the audit trail requires it — RF-007).
 

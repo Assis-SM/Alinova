@@ -18,6 +18,18 @@ return Application::configure(basePath: dirname(__DIR__))
         // token, so the configured frontend origins must be treated as stateful.
         $middleware->statefulApi();
 
+        // The session cookie is an opaque bearer token whose hash — only the
+        // hash — is stored (D-10). Encrypting it buys nothing and costs a
+        // second code path: the browser's stateful request decrypts it, while a
+        // server-side fetch from Next sends no Origin, is not treated as
+        // stateful, and would read the ciphertext — so SSR would 401 on a
+        // perfectly valid session. Excluded, the token means one thing.
+        // NOTE: the name is a literal because config()/app() are not yet
+        // resolvable inside this bootstrap closure. It must stay in step with
+        // `config/alinova.php` → session.cookie and with the name the frontend
+        // forwards in `src/lib/session.ts`.
+        $middleware->encryptCookies(except: ['alinova_session']);
+
         // The journal wraps every API request; it runs after routing so the
         // route name is available, and it is the single writer into `audits`.
         $middleware->api(append: [
