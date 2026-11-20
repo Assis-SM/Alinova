@@ -13,7 +13,18 @@ import { ApiError, apiFetch, type AuthUser } from "./api";
  */
 const SESSION_COOKIE = process.env.ALINOVA_SESSION_COOKIE ?? "alinova_session";
 
-export async function getCurrentUser(): Promise<AuthUser | null> {
+export type Session = {
+  user: AuthUser;
+  /** The session's active consultancy, which the URL segment must agree with. */
+  activeTenantId: number | null;
+};
+
+type MeResponse = {
+  user: AuthUser;
+  active_tenant_id: number | null;
+};
+
+export async function getSession(): Promise<Session | null> {
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get(SESSION_COOKIE);
 
@@ -22,7 +33,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   }
 
   try {
-    const { user } = await apiFetch<{ user: AuthUser }>("/api/v1/me", {
+    const body = await apiFetch<MeResponse>("/api/v1/me", {
       headers: {
         cookie: `${SESSION_COOKIE}=${sessionCookie.value}`,
       },
@@ -30,7 +41,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
       cache: "no-store",
     });
 
-    return user;
+    return { user: body.user, activeTenantId: body.active_tenant_id ?? null };
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       return null;
