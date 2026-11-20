@@ -57,6 +57,15 @@
       "equipe": "Equipe",
       "documentos": "Documentos"
     },
-    "profile_link": "Perfil e segurança"
+    "profile_link": "Perfil e segurança",
+    "switch_tenant": "Trocar de consultoria",
+    "switcher": {
+      "search": "Buscar consultoria",
+      "empty": "Nenhuma consultoria encontrada"
+    }
+  },
+  "tenancy": {
+    "error_not_a_member": "Você não tem acesso a essa consultoria.",
+    "error_switch_failed": "Não foi possível trocar de consultoria. Tente novamente."
   }
 }
