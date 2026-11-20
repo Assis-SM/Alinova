@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 1
 current_phase_name: Identity & Tenancy
 status: executing
-stopped_at: Plan 01-02 complete; plan 01-03 (tenant context) is next
-last_updated: "2026-11-15T18:47:18.153Z"
+stopped_at: Plan 01-03 complete; plan 01-04 (second factor) is next
+last_updated: "2026-11-20T15:38:38.574Z"
 last_activity: 2026-11-15
-last_activity_desc: Plan 01-02 closed — the web app signs in end-to-end over the live API
-state_head: fb46cb7966f57d61ccf00fc4a2a4c9e3bb83e9a6
+last_activity_desc: Plan 01-03 closed — tenant context, session rotation and the switcher
+state_head: 0c7675d92ac2c1fd07376663a107bb5763382668
 progress:
   total_phases: 10
   completed_phases: 0
   total_plans: 7
-  completed_plans: 2
+  completed_plans: 3
   percent: 0
 ---
 
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (updated 2026-11-08)
 ## Current Position
 
 Phase: 1 (Identity & Tenancy) — EXECUTING
-Plan: 3 of 7 (01-01 and 01-02 complete; 01-03 next)
-Status: Plan 01-02 closed on `feature/01-frontend-skeleton`, ready to merge into `dev`
-Last activity: 2026-11-15 — plan 01-02 closed: Next 16 app on both themes, pt-BR catalogue, Playwright green against the live API
+Plan: 4 of 7 (01-01, 01-02 and 01-03 complete; 01-04 next)
+Status: Plan 01-03 closed on `feature/01-tenant-context`, ready to merge into `dev`
+Last activity: 2026-11-15 — plan 01-03 closed: tenant context, session rotation, shareable tenant URL, switcher green in the browser
 
-Progress: [░░░░░░░░░░] 0% of phases · 2/7 plans complete
+Progress: [░░░░░░░░░░] 0% of phases · 3/7 plans complete
 
 ## Performance Metrics
 
@@ -57,6 +57,7 @@ Progress: [░░░░░░░░░░] 0% of phases · 2/7 plans complete
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 1 P02 | 1 session | 3 tasks | 24 files |
+| Phase 1 P03 | 1 session | 3 tasks | 25 files |
 
 ## Accumulated Context
 
@@ -85,6 +86,9 @@ Recent decisions affecting current work:
 - The migration relocation is closed: the content of `.planning/migrations/0001_schema_hardening.sql` now lives in `backend/database/schema/0001_schema_hardening.sql` and is replayed by `0001_01_01_000000_replay_schema_hardening`, preceded by `0000_original_db.sql` (the original ERD export) and `0000_01_01_000000_replay_original_schema`. Ran as `alinova_platform`, never as `alinova`.
 - **Plan 01-02 is CLOSED (2026-11-15)** on `feature/01-frontend-skeleton`: `c66f9f9` (Next 16 scaffold, tokens for both themes, pt-BR catalogue, proxy, next-intl plugin), `e8bdd93` (sign-in form, dashboard, server-side session, Playwright), `fb46cb7` (CORS, unencrypted session cookie, session driver). 8 Vitest + 2 Playwright tests green against the live API; backend still 27/131.
 - **Owner action outstanding — `SESSION_DRIVER`.** `backend/.env` resolves it to `array`, which keeps a session for one request, so the CSRF token never survives to the POST and every login is a 419. `.env` is the owner's file and was not edited. Set `SESSION_DRIVER=file` locally; choose `redis` or `database` for staging/production (`.env.example` leaves it blank → `database`, and no `sessions` table exists yet).
+- **Plan 01-03 is CLOSED (2026-11-15)** on `feature/01-tenant-context`: `4076139` (TenantContext delegating to RlsContext, ResolveTenant, models, slug migration, membership-scoped policies, switch + memberships endpoints, 8 tests) and `0c7675d` (route group, shell, switcher, tenant URL, 4 e2e tests). Totals now: backend 35 tests / 171 assertions, frontend 8 Vitest, 6 Playwright.
+- **Two new RLS policies exist that Phase 2 must re-verify from the outside:** `tenants_select_member` and `styles_select_member` let a user read the tenant row and branding row of a consultancy they hold a membership in — the switcher cannot name consultancies otherwise. Nothing else became visible, but the isolation suite must prove that.
+- **`tenants.slug` is now a column** (unique, backfilled). Tenant creation in Phase 3 must set it; nothing derives it at read time.
 - **Deviation, approved by the owner:** the backend is **Laravel 13.40**, not Laravel 11. Every Laravel 11 release is blocked by 30 packagist advisories including a TokenGuard authentication bypass; the owner chose newest-stable over the ADR's version pin. Record it in the summary.
 - **Owner environment:** Arch Linux (rolling release) — local PHP is 8.5.11 and Node 26. Prefer newest stable versions for security; the container still pins `php:8.3`.
 - **Credentials:** `backend/.env` holds the two role passwords (`alinova` runtime, `alinova_platform` DDL). `DB_HOST=127.0.0.1` works; the Postgres MCP reaches the same server at `172.17.0.1` as the `postgres` superuser. `.env` is gitignored; **no value ever goes into an `.env.example`** — those files list blank keys only.
