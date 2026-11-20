@@ -10,8 +10,10 @@
 export type Membership = {
   id: number;
   tenant_id: number;
-  tenant_label: string;
-  role: string;
+  tenant_name: string;
+  tenant_slug: string;
+  tenant_label: string | null;
+  role: string | null;
   technical_responsible: boolean;
 };
 
