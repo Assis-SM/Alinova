@@ -6,6 +6,8 @@ use App\Models\AuthSession;
 use App\Models\User;
 use App\Services\AppSchemaService;
 use App\Services\RlsContext;
+use App\Support\MembershipList;
+use App\Support\SessionCookie;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -73,7 +75,13 @@ final class AuthController extends Controller
 
         return response()
             ->json([
-                'user' => $this->presentUser($user),
+                // Memberships are read inside the user's context: outside it,
+                // RLS filters every row away and the login response would
+                // claim a member of two consultancies belongs to none.
+                'user' => $this->context->asUser(
+                    $user->id,
+                    fn (): array => $this->presentUser($user),
+                ),
                 'expires_at' => $session->expires_at->toIso8601String(),
             ])
             ->withCookie($this->sessionCookie($plainToken));
@@ -104,7 +112,18 @@ final class AuthController extends Controller
             return $this->unauthenticated();
         }
 
-        return response()->json(['user' => $this->presentUser($user)]);
+        $payload = $this->context->as(
+            $snapshot->userId,
+            $snapshot->tenantId,
+            fn (): array => $this->presentUser($user),
+        );
+
+        return response()->json([
+            'user' => $payload,
+            // The session's active tenant, which the URL segment must agree
+            // with (D-22). Null means "signed in, no consultancy selected".
+            'active_tenant_id' => $snapshot->tenantId,
+        ]);
     }
 
     private function rejected(Request $request): JsonResponse
@@ -140,33 +159,27 @@ final class AuthController extends Controller
     }
 
     /**
+     * @param  \Illuminate\Support\Collection<int, array<string, mixed>>|null  $memberships
      * @return array<string, mixed>
      */
-    private function presentUser(User $user): array
+    private function presentUser(User $user, $memberships = null): array
     {
         return [
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
             'last_login_at' => $user->last_login_at?->toIso8601String(),
-            // Filled by plan 01-03; present now so the shell's rule ("render the
-            // switcher only above one membership") has something to read.
-            'memberships' => [],
+            // The switcher's data. Ordered by tenant name and limited to
+            // accepted memberships, in one definition (MembershipList).
+            'memberships' => ($memberships ?? MembershipList::forUser($user->getKey()))->all(),
         ];
     }
 
     private function sessionCookie(string $plainToken): Cookie
     {
-        return cookie(
-            name: (string) config('alinova.session.cookie', 'alinova_session'),
-            value: $plainToken,
-            minutes: (int) config('alinova.session.lifetime_hours', 8) * 60,
-            path: '/',
-            domain: null,
-            secure: ! app()->environment('local'),
-            httpOnly: true,
-            raw: false,
-            sameSite: 'lax',
-        );
+        // One definition of the cookie's attributes, shared with the tenant
+        // switch: a cookie that disagreed about its own name or path between
+        // two issuing flows fails in a way that looks like a browser bug.
+        return SessionCookie::make($plainToken);
     }
 }

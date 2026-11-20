@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\MembershipController;
+use App\Http\Controllers\SwitchTenantController;
+use App\Http\Middleware\ResolveTenant;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -11,9 +14,23 @@ use Illuminate\Support\Facades\Route;
 | Cookie-stateful SPA authentication: the session is an opaque token in an
 | httpOnly cookie, and its hash is the only thing the database knows.
 |
+| The ResolveTenant group is the authenticated surface. That middleware is the
+| single place a request acquires a tenant context, so every route inside it
+| runs with `app.tenant_id` / `app.user_id` set for the life of its
+| transaction. Login is deliberately outside: there is no session yet.
+|
 */
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])->name('auth.login');
-    Route::get('me', [AuthController::class, 'me'])->name('me');
+
+    Route::middleware(ResolveTenant::class)->group(function () {
+        Route::get('me', [AuthController::class, 'me'])->name('me');
+
+        Route::get('memberships', [MembershipController::class, 'index'])
+            ->name('memberships.index');
+
+        Route::post('tenancy/switch', SwitchTenantController::class)
+            ->name('tenancy.switch');
+    });
 });
