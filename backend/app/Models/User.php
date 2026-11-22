@@ -47,6 +47,35 @@ class User extends Authenticatable
     }
 
     /**
+     * The consultancies this person belongs to. Membership is where tenancy
+     * lives; `users` itself carries no tenant.
+     */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(Membership::class);
+    }
+
+    /**
+     * Whether this person administers any consultancy.
+     *
+     * RNF-002 makes a second factor mandatory for administrators and optional
+     * for consultants, so this predicate decides who is forced to enrol. It
+     * reads the ROLE CODE rather than a column on `users`: the role is the
+     * authority, and a boolean here would be one more thing to keep in step.
+     *
+     * Platform administration is deliberately absent: `/admin` is its own
+     * authentication environment with its own guard (plan 01-05).
+     */
+    public function isAdministrator(): bool
+    {
+        return $this->memberships()
+            ->where('memberships.status', 'active')
+            ->join('roles', 'roles.id', '=', 'memberships.role_id')
+            ->whereIn('roles.code', ['admin', 'tenant_admin', 'owner'])
+            ->exists();
+    }
+
+    /**
      * Only an `active` identity may authenticate. `invite_pending` holds a
      * future identity with no usable password; `disabled` is a deactivated
      * member, whose live sessions are revoked separately.

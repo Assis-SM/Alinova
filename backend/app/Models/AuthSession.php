@@ -41,6 +41,13 @@ class AuthSession extends Model
             'expires_at' => 'datetime',
             'revoked_at' => 'datetime',
             'mfa_satisfied' => 'boolean',
+            // The second factor's per-session state: the TOTP step that last
+            // succeeded, the failure count, and the lock window. Without these
+            // casts `mfa_locked_until` arrives as a raw string and the lock
+            // check explodes at runtime.
+            'mfa_last_step' => 'integer',
+            'mfa_failed_attempts' => 'integer',
+            'mfa_locked_until' => 'datetime',
         ];
     }
 

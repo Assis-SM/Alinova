@@ -45,20 +45,29 @@ final class TenantFixture
     /**
      * @param  array<string, mixed>  $attributes
      */
+    /**
+     * Defaults to a CONSULTANT: since plan 01-04 an administrator without a
+     * solved second factor is refused on privileged routes (RNF-002), and a
+     * tenancy test that accidentally created an administrator would be testing
+     * the MFA gate instead of the tenant context. Tests that need an
+     * administrator ask for one explicitly.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
     public static function role(array $attributes = []): Role
     {
         $connection = (string) config('alinova.connections.platform');
-        $code = (string) ($attributes['code'] ?? 'admin');
+        $code = (string) ($attributes['code'] ?? 'consultant');
         $tenantId = $attributes['tenant_id'] ?? null;
 
         // System roles are unique per code (roles_system_code_key), so the
         // fixture reuses the one this database already has rather than trying
-        // to create a second 'admin' on the next membership.
+        // to create a second one on the next membership.
         return Role::on($connection)->firstOrCreate(
             ['tenant_id' => $tenantId, 'code' => $code],
             array_merge([
-                'name' => 'Administrador',
-                'desc' => 'Acesso completo à consultoria',
+                'name' => 'Consultor',
+                'desc' => 'Acesso aos estabelecimentos atribuídos',
                 'is_system' => $tenantId === null,
             ], $attributes),
         );

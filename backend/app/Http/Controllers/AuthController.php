@@ -73,16 +73,25 @@ final class AuthController extends Controller
         // is not left as an anonymous row.
         $request->attributes->set('audit_user_id', $user->id);
 
+        // Memberships are read inside the user's context: outside it, RLS
+        // filters every row away and the login response would claim a member of
+        // two consultancies belongs to none. Admin-ness is read there too.
+        $payload = $this->context->asUser($user->id, fn (): array => [
+            'user' => $this->presentUser($user),
+            'mfa_required' => $user->isAdministrator(),
+        ]);
+
         return response()
             ->json([
-                // Memberships are read inside the user's context: outside it,
-                // RLS filters every row away and the login response would
-                // claim a member of two consultancies belongs to none.
-                'user' => $this->context->asUser(
-                    $user->id,
-                    fn (): array => $this->presentUser($user),
-                ),
+                'user' => $payload['user'],
                 'expires_at' => $session->expires_at->toIso8601String(),
+                // RNF-002: an administrator must solve a second factor. If they
+                // have not enrolled, the client sends them to enrolment rather
+                // than to a challenge they could not pass.
+                'mfa' => [
+                    'required' => $payload['mfa_required'],
+                    'enrolled' => (bool) $user->mfa_enabled,
+                ],
             ])
             ->withCookie($this->sessionCookie($plainToken));
     }
@@ -118,11 +127,33 @@ final class AuthController extends Controller
             fn (): array => $this->presentUser($user),
         );
 
+        // A session that has not solved its second factor gets no tenant data:
+        // the payload keeps its shape (so the client's types hold) but carries
+        // no memberships, and says why (D-15).
+        $mfaPending = ! $snapshot->mfaSatisfied && $this->context->as(
+            $snapshot->userId,
+            null,
+            fn (): bool => $user->isAdministrator(),
+        );
+
+        if ($mfaPending) {
+            return response()->json([
+                'user' => array_merge($payload, ['memberships' => []]),
+                'active_tenant_id' => null,
+                'mfa_required' => true,
+                // Whether a secret is already enrolled: the client needs this to
+                // choose enrolment over a challenge it could not pass.
+                'mfa_enrolled' => (bool) $user->mfa_enabled,
+            ]);
+        }
+
         return response()->json([
             'user' => $payload,
             // The session's active tenant, which the URL segment must agree
             // with (D-22). Null means "signed in, no consultancy selected".
             'active_tenant_id' => $snapshot->tenantId,
+            'mfa_required' => false,
+            'mfa_enrolled' => (bool) $user->mfa_enabled,
         ]);
     }
 
