@@ -25,6 +25,14 @@ export default async function AppGroupLayout({ children, params }: AppGroupLayou
     return null;
   }
 
+  // A session that still owes a second factor must not render the shell: the
+  // API would answer 409 for every privileged call and the person would see a
+  // broken dashboard instead of the challenge (D-15).
+  if (session.mfaRequired) {
+    redirect({ href: "/mfa", locale });
+    return null;
+  }
+
   return (
     <AppShell user={session.user} activeTenantId={session.activeTenantId}>
       {children}

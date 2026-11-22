@@ -26,7 +26,23 @@
     "mfa": {
       "title": "Ative a verificação em duas etapas.",
       "body": "Use um aplicativo autenticador para gerar códigos de 6 dígitos.",
-      "submit": "Confirmar código"
+      "submit": "Confirmar código",
+      "submitting": "Confirmando…",
+      "code_label": "Código",
+      "challenge_heading": "Confirme o código",
+      "challenge_body": "Abra o aplicativo autenticador e digite os 6 dígitos.",
+      "use_backup": "Usar um código de backup",
+      "use_totp": "Usar o aplicativo autenticador",
+      "backup_label": "Código de backup",
+      "qr_hint": "Escaneie o código no aplicativo autenticador ou digite a chave abaixo.",
+      "manual_key": "Chave para digitar",
+      "backup_codes_heading": "Guarde os códigos de backup.",
+      "backup_codes_body": "Cada código funciona uma única vez e é a sua única saída se perder o celular.",
+      "download": "Baixar códigos",
+      "done": "Concluir",
+      "error_invalid": "Código incorreto. Verifique e tente novamente.",
+      "error_locked": "Muitas tentativas. Aguarde alguns minutos antes de tentar de novo.",
+      "error_loading": "Não foi possível iniciar a verificação. Recarregue a página."
     },
     "recovery": {
       "title": "Recuperar senha",

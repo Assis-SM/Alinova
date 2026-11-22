@@ -47,10 +47,10 @@ final class TenancyDemoData extends Command
         $connection = (string) config('alinova.connections.platform');
 
         $role = Role::on($connection)->firstOrCreate(
-            ['tenant_id' => null, 'code' => 'admin'],
+            ['tenant_id' => null, 'code' => 'consultant'],
             [
-                'name' => 'Administrador',
-                'desc' => 'Acesso completo à consultoria',
+                'name' => 'Consultor',
+                'desc' => 'Acesso aos estabelecimentos atribuídos',
                 'is_system' => true,
             ],
         );
@@ -113,7 +113,10 @@ final class TenancyDemoData extends Command
 
     private function membership(string $connection, User $user, Tenant $tenant, Role $role): void
     {
-        Membership::on($connection)->firstOrCreate(
+        // updateOrCreate, not firstOrCreate: re-running this command must be
+        // able to CORRECT an existing membership (the role changed from admin
+        // to consultant when the second factor became mandatory for admins).
+        Membership::on($connection)->updateOrCreate(
             ['user_id' => $user->getKey(), 'tenant_id' => $tenant->getKey()],
             [
                 'role_id' => $role->getKey(),

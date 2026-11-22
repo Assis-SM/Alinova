@@ -36,7 +36,7 @@ Specification phases (Fase 1–6) sequence delivery; execution phases below are 
   2. A user signs in with email/password, an administrator is challenged for a second factor, and password recovery and session termination work from any device.
   3. Consultancy admin invites a member; the invitation becomes an active membership on acceptance, and deactivation invalidates that member's sessions immediately.
   4. One person can hold memberships in two consultancies and switch between them without data from one appearing in the other.
-**Plans**: 3/7 plans executed in 7 sequential waves — 1 complete, 6 pending
+**Plans**: 4/7 plans executed in 7 sequential waves — 1 complete, 6 pending
 
 Plans:
 **Wave 1**
@@ -49,7 +49,7 @@ Plans:
 - [x] 01-03: Tenant context — queryable memberships, active consultancy in session and URL, per-transaction GUC, switcher above one membership
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 01-04: Second factor — TOTP enrolment with backup codes, challenge step raising `mfa_satisfied`, middleware withholding privileged surfaces
+- [x] 01-04: Second factor — TOTP enrolment with backup codes, challenge step raising `mfa_satisfied`, middleware withholding privileged surfaces
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 01-05: `/admin` as a separate authentication environment plus the consultancy lifecycle it drives (create, suspend, reactivate), every change journaled
@@ -234,7 +234,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Identity & Tenancy | 3/7 | In Progress | - |
+| 1. Identity & Tenancy | 4/7 | In Progress | - |
 | 2. Isolation & Authorization Gate | 0/TBD | Not started | - |
 | 3. Plans, Subscriptions & Module Gating | 0/TBD | Not started | - |
 | 4. White-label, Files, Audit, Outbox & Platform Ops | 0/TBD | Not started | - |

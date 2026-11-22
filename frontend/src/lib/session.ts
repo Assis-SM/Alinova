@@ -17,11 +17,20 @@ export type Session = {
   user: AuthUser;
   /** The session's active consultancy, which the URL segment must agree with. */
   activeTenantId: number | null;
+  /**
+   * True while this session still owes a second factor. The shell redirects to
+   * /mfa instead of rendering, and the API answers 409 for privileged routes.
+   */
+  mfaRequired: boolean;
+  /** Whether the user has a secret enrolled already: enrolment vs challenge. */
+  mfaEnrolled: boolean;
 };
 
 type MeResponse = {
   user: AuthUser;
   active_tenant_id: number | null;
+  mfa_required: boolean;
+  mfa_enrolled: boolean;
 };
 
 export async function getSession(): Promise<Session | null> {
@@ -41,7 +50,12 @@ export async function getSession(): Promise<Session | null> {
       cache: "no-store",
     });
 
-    return { user: body.user, activeTenantId: body.active_tenant_id ?? null };
+    return {
+      user: body.user,
+      activeTenantId: body.active_tenant_id ?? null,
+      mfaRequired: body.mfa_required === true,
+      mfaEnrolled: body.mfa_enrolled === true,
+    };
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       return null;
