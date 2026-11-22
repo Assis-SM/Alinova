@@ -25,8 +25,10 @@ final class MembershipList
     {
         return Membership::query()
             ->where('memberships.user_id', $userId)
-            // Only an accepted membership grants access; an invitation is a
-            // pending offer (plan 01-06 owns the transition).
+            // Only an ACCEPTED membership grants access; an invitation is a
+            // pending offer and must not appear in the switcher (plan 01-06
+            // owns the transition). Tenant status is a separate axis —
+            // suspension is the consultancy lifecycle's job, not this list's.
             ->where('memberships.status', 'active')
             ->join('tenants', 'tenants.id', '=', 'memberships.tenant_id')
             ->leftJoin('styles', 'styles.id', '=', 'tenants.style_id')

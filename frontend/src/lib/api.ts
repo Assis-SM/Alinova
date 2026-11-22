@@ -28,6 +28,11 @@ export type AuthUser = {
 export type LoginResponse = {
   user: AuthUser;
   expires_at: string;
+  /** RNF-002: an administrator owes a second factor before any tenant data. */
+  mfa: {
+    required: boolean;
+    enrolled: boolean;
+  };
 };
 
 export class ApiError extends Error {

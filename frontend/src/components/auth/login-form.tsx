@@ -68,13 +68,15 @@ export function LoginForm() {
     setFormError(null);
 
     try {
-      await apiFetch<LoginResponse>("/api/v1/auth/login", {
+      const result = await apiFetch<LoginResponse>("/api/v1/auth/login", {
         method: "POST",
         body: JSON.stringify(values),
       });
 
-      router.push("/painel");
-      // The dashboard reads the session on the server; without a refresh the
+      // An administrator who owes a second factor goes to the challenge, not to
+      // a dashboard whose every API call would answer 409 (D-15).
+      router.push(result.mfa?.required ? "/mfa" : "/painel");
+      // The destination reads the session on the server; without a refresh the
       // router would serve the pre-login render.
       router.refresh();
     } catch (error) {

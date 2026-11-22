@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 1
 current_phase_name: Identity & Tenancy
 status: executing
-stopped_at: Plan 01-03 complete; plan 01-04 (second factor) is next
-last_updated: "2026-11-20T15:38:38.574Z"
+stopped_at: Plan 01-04 complete; plan 01-05 (platform console) is next
+last_updated: "2026-11-22T15:59:35.507Z"
 last_activity: 2026-11-15
-last_activity_desc: Plan 01-03 closed — tenant context, session rotation and the switcher
-state_head: 0c7675d92ac2c1fd07376663a107bb5763382668
+last_activity_desc: Plan 01-04 closed — TOTP enrolment, backup codes and the MFA gate
+state_head: ec7dd6fdfe71a556bddc0dc8494584b8b3d83a24
 progress:
   total_phases: 10
   completed_phases: 0
   total_plans: 7
-  completed_plans: 3
+  completed_plans: 4
   percent: 0
 ---
 
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (updated 2026-11-08)
 ## Current Position
 
 Phase: 1 (Identity & Tenancy) — EXECUTING
-Plan: 4 of 7 (01-01, 01-02 and 01-03 complete; 01-04 next)
-Status: Plan 01-03 closed on `feature/01-tenant-context`, ready to merge into `dev`
-Last activity: 2026-11-15 — plan 01-03 closed: tenant context, session rotation, shareable tenant URL, switcher green in the browser
+Plan: 5 of 7 (01-01 … 01-04 complete; 01-05 next)
+Status: Plan 01-04 closed on `feature/01-second-factor`, ready to merge into `dev`
+Last activity: 2026-11-20 — plan 01-04 closed: TOTP enrolment with one-time backup codes, session-scoped gate, screens for both states
 
-Progress: [░░░░░░░░░░] 0% of phases · 3/7 plans complete
+Progress: [░░░░░░░░░░] 0% of phases · 4/7 plans complete
 
 ## Performance Metrics
 
@@ -58,6 +58,7 @@ Progress: [░░░░░░░░░░] 0% of phases · 3/7 plans complete
 |------|----------|-------|-------|
 | Phase 1 P02 | 1 session | 3 tasks | 24 files |
 | Phase 1 P03 | 1 session | 3 tasks | 25 files |
+| Phase 1 P04 | 1 session | 3 tasks | 24 files |
 
 ## Accumulated Context
 
@@ -79,6 +80,10 @@ Recent decisions affecting current work:
 - Schema hardening (2026-11-08): no data flow is wrapped in a database function. `app.current_tenant_id()`, `app.current_user_id()` and `app.login_lookup()` are the only functions, and functions are added only when a database action genuinely repeats.
 - Context reconciliation (2026-11-15): this file's own "Phase 1 execution state" section and `ROADMAP.md`'s Phase 1 plan list had drifted from disk — the first still described plan 01-01 as mid-flight with Task 3 pending, the second listed three waves with `TBD` names against seven plans that exist. Both now report what the repository says: 01-01 closed, seven named plans in seven sequential waves, 1/7 complete.
 - Branching (2026-11-15, owner instruction): three tiers — `main` receives only what `dev` has integrated, `dev` receives a `feature/*` branch once that branch passes its own tests **and** has been exercised against the other app (frontend against the live API, not a mock), and feature work is branched off `dev`, never off `main`. `main` currently equals `dev` at the point plan 01-01 closed. Because the repository has **no remote**, GSD's `branching_strategy` stays `none` — its automation forks off `origin/HEAD` and refuses without one — so branches are created and merged by hand until a remote exists. Convention documented in `README.md` § Branching.
+- Sessions (2026-11-20, owner decision): **`SESSION_DRIVER=database`**, and the `sessions` table it defaults to now exists (platform-owned, FORCE RLS, runtime DML granted — the app writes it outside any tenant context). The `array` driver was the cause of every browser login returning 419: it keeps a session for one request, so the CSRF token never survived to the POST.
+- Visibility (2026-11-20, owner correction): only **accepted memberships** grant visibility — the membership-scoped policies, the switcher list and the switch endpoint all require `memberships.status = 'active'`, so a row still `invited` is neither listed nor switchable. This is deliberately **not** conditioned on tenant status: suspension is the consultancy lifecycle's job (01-05 creates the action, Phase 3 owns grace/suspension), and hiding a suspended consultancy from its own people would remove the banner they need.
+- Invitations (2026-11-20, owner decision): pending invitations are **not** expired or swept by a timer. The owner follows up with reminder e-mails or personal contact; Phase 1 deletes no pending invitation.
+- Controllers (2026-11-20, owner decision): **flat `App\Http\Controllers` is the norm** — the `Api/V1/...` paths in the plans are stale and stay deviated from deliberately.
 
 ### Phase 1 execution state (2026-11-15)
 
@@ -89,6 +94,9 @@ Recent decisions affecting current work:
 - **Plan 01-03 is CLOSED (2026-11-15)** on `feature/01-tenant-context`: `4076139` (TenantContext delegating to RlsContext, ResolveTenant, models, slug migration, membership-scoped policies, switch + memberships endpoints, 8 tests) and `0c7675d` (route group, shell, switcher, tenant URL, 4 e2e tests). Totals now: backend 35 tests / 171 assertions, frontend 8 Vitest, 6 Playwright.
 - **Two new RLS policies exist that Phase 2 must re-verify from the outside:** `tenants_select_member` and `styles_select_member` let a user read the tenant row and branding row of a consultancy they hold a membership in — the switcher cannot name consultancies otherwise. Nothing else became visible, but the isolation suite must prove that.
 - **`tenants.slug` is now a column** (unique, backfilled). Tenant creation in Phase 3 must set it; nothing derives it at read time.
+- **Plan 01-04 is CLOSED (2026-11-20)** on `feature/01-second-factor`: `a081002` (Totp, BackupCodes, RequireMfa, enrolment/challenge endpoints, per-session replay + lockout columns, 9 tests) and `ec7dd6f` (`/[locale]/mfa`, both forms, shell and login diversion). Totals: backend 46 tests / 251 assertions, frontend 8 Vitest, 6 Playwright.
+- **The MFA gate is SESSION-scoped, and that is what 01-05 builds on.** `RequireMfa` answers 409 `mfa_required` for a privileged route when `auth_sessions.mfa_satisfied` is false and the user's membership role code is `admin`/`tenant_admin`/`owner`. Platform administrators (`platform_admins`) are deliberately NOT covered: `/admin` is its own authentication environment with its own fresh step-up.
+- **Fixture default changed:** `TenantFixture::role()` now defaults to `consultant`, because an admin fixture is MFA-gated and would test the wrong thing. `tenancy:demo-data` creates consultants and uses `updateOrCreate` so a re-run can correct an old membership.
 - **Deviation, approved by the owner:** the backend is **Laravel 13.40**, not Laravel 11. Every Laravel 11 release is blocked by 30 packagist advisories including a TokenGuard authentication bypass; the owner chose newest-stable over the ADR's version pin. Record it in the summary.
 - **Owner environment:** Arch Linux (rolling release) — local PHP is 8.5.11 and Node 26. Prefer newest stable versions for security; the container still pins `php:8.3`.
 - **Credentials:** `backend/.env` holds the two role passwords (`alinova` runtime, `alinova_platform` DDL). `DB_HOST=127.0.0.1` works; the Postgres MCP reaches the same server at `172.17.0.1` as the `postgres` superuser. `.env` is gitignored; **no value ever goes into an `.env.example`** — those files list blank keys only.
