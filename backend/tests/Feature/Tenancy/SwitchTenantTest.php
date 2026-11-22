@@ -178,3 +178,31 @@ it('lists the memberships the switcher renders, ordered by tenant name', functio
             ]);
     });
 });
+
+it('neither offers nor accepts a consultancy whose membership is still invited', function () {
+    ScratchDatabase::run(function (): void {
+        $user = UserFixture::create(['email' => 'pending@example.test']);
+        $accepted = TenantFixture::tenant(['name' => 'Alfa Consultoria']);
+        $invited = TenantFixture::tenant(['name' => 'Beta Consultoria']);
+
+        TenantFixture::membership($user, $accepted);
+        // A pending offer: the row exists, the access does not (owner decision
+        // 2026-11-20 — only ACTIVE memberships count).
+        TenantFixture::membership($user, $invited, null, ['status' => 'invited']);
+
+        [, $token] = issueTenantSession($user->id, $accepted->id);
+
+        $this->withCredentials()
+            ->withUnencryptedCookie(sessionCookieName(), $token)
+            ->getJson('/api/v1/memberships')
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'memberships')
+            ->assertJsonPath('memberships.0.tenant_name', 'Alfa Consultoria');
+
+        $this->withCredentials()
+            ->withUnencryptedCookie(sessionCookieName(), $token)
+            ->postJson('/api/v1/tenancy/switch', ['tenant_id' => $invited->id])
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'tenancy.error_not_a_member');
+    });
+});

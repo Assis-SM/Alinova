@@ -43,6 +43,8 @@ final class SwitchTenantController extends Controller
             ->where('status', 'active')
             ->first();
 
+        // An invitation is a pending offer, not access: a row in `invited` is
+        // refused here exactly like no row at all (owner decision 2026-11-20).
         if ($membership === null) {
             return response()->json([
                 'message' => 'Not a member of that consultancy.',

@@ -100,3 +100,33 @@ it('hides a tenant row the user holds no membership in', function () {
         expect($ownTenant)->toBe(1)->and($foreignTenant)->toBe(0);
     });
 });
+
+it('a pending membership does not expose the tenant row either', function () {
+    ScratchDatabase::run(function (): void {
+        $ana = UserFixture::create(['email' => 'ana@pending.test']);
+        $alfa = TenantFixture::tenant(['name' => 'Alfa Aceita']);
+        $beta = TenantFixture::tenant(['name' => 'Beta Convidada']);
+
+        TenantFixture::membership($ana, $alfa);
+        TenantFixture::membership($ana, $beta, null, ['status' => 'invited']);
+
+        $context = app(TenantContext::class);
+
+        // The policy requires an ACCEPTED membership, so an invitation does not
+        // make the consultancy readable — the row stays invisible until the
+        // invitee accepts (plan 01-06).
+        $invitedTenant = $context->run(
+            null,
+            $ana->id,
+            fn (): int => Tenant::query()->where('id', $beta->id)->count(),
+        );
+
+        $acceptedTenant = $context->run(
+            null,
+            $ana->id,
+            fn (): int => Tenant::query()->where('id', $alfa->id)->count(),
+        );
+
+        expect($invitedTenant)->toBe(0)->and($acceptedTenant)->toBe(1);
+    });
+});
